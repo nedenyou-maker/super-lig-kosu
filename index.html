@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Süper Lig Koşu Yarışı 3D</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#04060c; font-family:"Segoe UI", Arial, sans-serif; color:#fff; }
+  #stage { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); overflow:hidden; background:#8ecff5; }
+  #stage canvas { display:block; }
+  .ui { position:absolute; inset:0; pointer-events:none; }
+  .top { position:absolute; top:.7em; left:0; right:0; text-align:center; }
+  .title { font-size:1.15em; font-weight:900; letter-spacing:.08em; text-shadow:0 .1em .5em #000; }
+  .status { margin-top:.25em; font-size:.82em; opacity:.9; text-shadow:0 .06em .3em #000; }
+  .countdown { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:7em; font-weight:900; text-shadow:0 .08em .4em #000; }
+  .countdown { transition:opacity 1.4s ease; }
+  .countdown.out { opacity:0; }
+  .countdown.pulse { animation:pulse .9s ease-out; }
+  @keyframes pulse { from { transform:scale(1.6); opacity:0 } 30% { opacity:1 } to { transform:scale(1); opacity:1 } }
+  .popup { position:absolute; left:.8em; right:.8em; bottom:1.4em; display:flex; flex-direction:column; gap:.4em; align-items:center; }
+  .gift { background:rgba(0,0,0,.58); border:1px solid rgba(255,255,255,.2); border-radius:.8em; padding:.45em .8em; font-size:.82em; backdrop-filter:blur(6px); animation:pop .3s ease; max-width:100%; text-align:center; }
+  .gift b { color:#ffd400; }
+  @keyframes pop { from { transform:translateY(.8em); opacity:0 } to { transform:none; opacity:1 } }
+  .winner { position:absolute; inset:0; display:none; align-items:flex-end; justify-content:center; padding-bottom:4em; background:linear-gradient(to top, rgba(3,6,18,.85), rgba(3,6,18,0) 60%); text-align:center; pointer-events:auto; }
+  .winner.show { display:flex; }
+  .winner .box { animation:pop .5s ease; }
+  .winner h1 { font-size:2.2em; margin-bottom:.1em; text-shadow:0 .08em .4em #000; }
+  .winner .wn { font-size:1.6em; font-weight:900; }
+  .winner .wt { font-size:1.2em; font-weight:800; margin-bottom:.5em; }
+  .winner .others { font-size:.85em; opacity:.85; margin-bottom:.9em; line-height:1.5; }
+  .winner button { pointer-events:auto; background:#ffd400; color:#111; border:0; padding:.7em 1.5em; border-radius:999px; font-weight:800; font-size:.95em; cursor:pointer; }
+  .shout { position:absolute; left:0; right:0; top:26%; text-align:center; font-size:3.4em; font-weight:900; color:#ffd400; text-shadow:0 .06em 0 #b45309, 0 .12em .4em #000; opacity:0; pointer-events:none; letter-spacing:.04em; }
+  .shout.go { animation:shoutA 2.6s ease-out forwards; }
+  @keyframes shoutA { 0% { transform:scale(.4); opacity:0 } 14% { transform:scale(1.2); opacity:1 } 30% { transform:scale(1) } 80% { opacity:1 } 100% { transform:scale(1.08); opacity:0 } }
+  .confetti { position:absolute; width:.55em; height:.9em; opacity:.95; z-index:5; pointer-events:none; }
+
+  #panel { position:fixed; top:10px; right:10px; width:300px; max-height:calc(100vh - 20px); overflow-y:auto; background:rgba(8,12,24,.9); border:1px solid rgba(255,255,255,.16); border-radius:14px; padding:10px; z-index:20; font-size:12px; }
+  #panel.hidden { display:none; }
+  #panel h3 { font-size:12px; margin-bottom:8px; opacity:.85; }
+  #panel input, #panel select { width:100%; padding:7px; border-radius:8px; border:1px solid #334; background:#111827; color:#fff; font-size:12px; margin-bottom:6px; }
+  #panel .row { display:flex; gap:6px; margin-bottom:6px; }
+  #panel button { flex:1; padding:8px 4px; border:0; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer; color:#fff; background:#374151; }
+  #panel .g { background:#22c55e; color:#04220f; } #panel .r { background:#ef4444; } #panel .b { background:#3b82f6; } #panel .y { background:#f59e0b; color:#201400; }
+  #panel input[type=range] { padding:0; margin:0; height:14px; }
+  #panel input[type=checkbox] { width:auto; margin:0 6px 0 0; }
+  #panel input[type=file] { display:none; }
+  #panel details { margin-top:6px; border-top:1px solid rgba(255,255,255,.15); padding-top:6px; }
+  #panel summary { cursor:pointer; font-weight:700; margin-bottom:6px; }
+  #panel .sec { margin:8px 0 4px; font-weight:700; opacity:.85; }
+  #panel label.sl { display:grid; grid-template-columns:105px 1fr; align-items:center; gap:6px; margin-bottom:4px; }
+  #panel label.ck { display:flex; align-items:center; margin-bottom:4px; }
+  #panel .slot { border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:6px; margin-bottom:6px; }
+  #panel .slot small { display:block; opacity:.65; font-size:10px; }
+  #panel .sl-s { font-size:10px; color:#9be7a8; margin:3px 0; word-break:break-all; }
+  #panel .fbtn { flex:1; text-align:center; padding:8px 4px; border-radius:8px; background:#374151; cursor:pointer; font-size:11px; font-weight:700; }
+  #panel .row input[type=text], #panel .row input[type=number] { margin-bottom:0; }
+  .rank { position:absolute; left:.6em; top:3.7em; width:19em; display:none; font-size:.7em; background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.14); border-radius:.9em; padding:.5em .65em; backdrop-filter:blur(4px); }
+  .rank.show { display:block; }
+  .rank .hd { font-weight:900; letter-spacing:.08em; opacity:.8; margin-bottom:.25em; }
+  .rk { display:flex; align-items:center; gap:.5em; padding:.2em 0; white-space:nowrap; }
+  .rk .n { width:1em; font-weight:900; color:#ffd400; }
+  .rk .av { width:1.55em; height:1.55em; border-radius:50%; border:2px solid #fff; flex:none; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:.78em; font-weight:900; }
+  .rk .av img { width:100%; height:100%; object-fit:cover; display:block; }
+  .rk .u { font-weight:800; max-width:6.2em; overflow:hidden; text-overflow:ellipsis; }
+  .rk .t { opacity:.8; font-size:.82em; flex:1; overflow:hidden; text-overflow:ellipsis; }
+  .rk .d { font-weight:800; font-variant-numeric:tabular-nums; }
+  .banner { position:absolute; left:0; right:0; top:16%; text-align:center; font-size:1.25em; font-weight:900; opacity:0; pointer-events:none; text-shadow:0 .08em .4em #000; }
+  .banner span { background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.25); border-radius:999px; padding:.35em .9em; }
+  .banner.go { animation:banA 2.4s ease-out forwards; }
+  @keyframes banA { 0% { transform:translateY(-.8em) scale(.9); opacity:0 } 12% { transform:none; opacity:1 } 80% { opacity:1 } 100% { opacity:0 } }
+  #toggle { position:fixed; top:10px; left:10px; z-index:21; background:rgba(8,12,24,.85); color:#fff; border:1px solid rgba(255,255,255,.2); border-radius:10px; padding:6px 10px; font-size:12px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="ui" id="ui">
+    <div class="top">
+      <div class="title">SÜPER LİG KOŞU YARIŞI</div>
+      <div class="status" id="status">Sohbete takımını yaz, yarışa katıl!</div>
+    </div>
+    <div class="countdown" id="countdown"></div>
+    <div class="rank" id="rank"></div>
+    <div class="banner" id="banner"></div>
+    <div class="shout" id="shout"></div>
+    <div class="popup" id="popup"></div>
+    <div class="winner" id="winner">
+      <div class="box">
+        <h1>🏆 KAZANAN</h1>
+        <div class="wn" id="winnerName"></div>
+        <div class="wt" id="winnerTeam"></div>
+        <div class="others" id="winnerOthers"></div>
+        <button id="restart">YENİ YARIŞ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button id="toggle">⚙ Test Paneli (P)</button>
+<div id="panel">
+  <h3>Test Paneli — yayında gizle (P tuşu)</h3>
+  <input id="username" placeholder="TikTok kullanıcı adı" value="izleyici1" />
+  <input id="team" list="teamList" placeholder="Takım yaz: Galatasaray, Trabzonspor..." value="Galatasaray" />
+  <datalist id="teamList"></datalist>
+  <div class="row"><input id="avatarUrl" type="text" placeholder="Profil foto linki (isteğe bağlı)" /><label class="fbtn" style="flex:none;padding:8px 10px">📷<input id="avatarFile" type="file" accept="image/*" /></label></div>
+  <div class="row"><button class="g" id="joinBtn">Katıl</button><button class="y" id="botsBtn">+10 Rastgele</button></div>
+  <select id="giftSel"></select>
+  <div class="row"><button class="r" id="giftBtn">Hediye Gönder</button></div>
+  <div class="row"><button class="b" id="startBtn">Yarışı Başlat</button><button id="resetBtn">Sıfırla</button></div>
+  <details id="audioBox"><summary>🔊 Ses ve Marşlar</summary><div id="audioPanel"></div></details>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+/* ============================ AYARLAR ============================ */
+const CFG = {
+  maxPlayers: 30,
+  trackLength: 420,
+  raceSeconds: 60,
+  fieldWidth: 34,
+  lobbyCols: 6,
+  lobbySpacing: 2.0,
+  gridMaxCols: 10,
+  gridSpacing: 1.3
+};
+const BASE_SPEED = CFG.trackLength / CFG.raceSeconds;
+const FIELD_LENGTH = CFG.trackLength + 60;
+
+/* ============================ TAKIMLAR (7 takım) ============================
+   pattern: solid | stripes | halves   (renkler yaklaşık forma renkleridir, kolayca değiştirilebilir)
+   Resmî logo kullanılmaz; sadece renk, desen ve kısaltma. */
+const TEAMS = [
+  { id:"gs", anthem:"Şereftir Seni Sevmek",  name:"GALATASARAY",  aliases:["galatasaray","galata","gs","cimbom"],                 pattern:"halves",  c1:0xa90432, c2:0xfdb912, shorts:0xa90432, socks:0xa90432 },
+  { id:"fb", anthem:"Yaşa Fenerbahçe",  name:"FENERBAHÇE",   aliases:["fenerbahce","fener","fb","kanarya"],                  pattern:"stripes", c1:0xffed00, c2:0x00205b, shorts:0x00205b, socks:0x00205b },
+  { id:"bjk", anthem:"Gücüne Güç Katmaya Geldik", name:"BEŞİKTAŞ",     aliases:["besiktas","bjk","kartal","besiktas jk"],              pattern:"stripes", c1:0x111111, c2:0xffffff, shorts:0x111111, socks:0x111111 },
+  { id:"ts", anthem:"Gece Yolcuları",  name:"TRABZONSPOR",  aliases:["trabzonspor","trabzon","ts","bordo mavi"],            pattern:"halves",  c1:0x7b1e3b, c2:0x2aa3dd, shorts:0x7b1e3b, socks:0x2aa3dd },
+  { id:"amd", anthem:"Awreman Awreman", name:"AMEDSPOR",     aliases:["amedspor","amed","diyarbakir"],                       pattern:"stripes", c1:0xe30613, c2:0x1f8f3a, shorts:0x1f8f3a, socks:0xe30613 },
+  { id:"bur", anthem:"Bursaspor Marşı", name:"BURSASPOR",    aliases:["bursaspor","bursa","timsah"],                         pattern:"stripes", c1:0x1f8f3a, c2:0xffffff, shorts:0x1f8f3a, socks:0xffffff },
+  { id:"erz", anthem:"Erzurumspor marşı", name:"ERZURUMSPOR",  aliases:["erzurumspor","erzurum","erzurum bb"],                 pattern:"stripes", c1:0x1d6fd8, c2:0x111111, shorts:0x111111, socks:0x1d6fd8 }
+];
+
+const norm = s => String(s).toLocaleLowerCase("tr")
+  .replace(/ı/g,"i").replace(/ç/g,"c").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ö/g,"o").replace(/ü/g,"u")
+  .replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+
+function findTeam(text) {
+  const n = norm(text);
+  if (!n) return null;
+  const words = n.split(" ");
+  const compact = n.replace(/ /g,"");
+  let best = null, bestLen = 0;
+  for (const t of TEAMS) for (const raw of t.aliases) {
+    const a = norm(raw);
+    const ac = a.replace(/ /g,"");
+    let ok = false;
+    if (ac.length <= 3) ok = words.includes(a);
+    else ok = compact.includes(ac);
+    if (ok && ac.length > bestLen) { best = t; bestLen = ac.length; }
+  }
+  return best;
+}
+
+/* ============================ HEDİYE KURALLARI ============================
+   Hangi hediye hangi etkiyi tetikler: burayı kendin düzenle.
+   type: boost (hızlan) | shield (kalkan + küçük hız) | rocket (güçlü kısa hızlanma) | slow (rakipleri yavaşlat) */
+const GIFT_RULES = [
+  { key:"gul",    label:"GÜL",      names:["gül","gul","rose"],                     type:"boost",  power:.35, ms:5000, msg:"hız arttı" },
+  { key:"kalp",   label:"KALP",     names:["kalp","heart","finger heart","parmak kalp"], type:"boost", power:.22, ms:3500, msg:"küçük hız artışı" },
+  { key:"kivilcim",label:"KIVILCIM",names:["kıvılcım","kivilcim","sparkle"],        type:"shield", power:.12, ms:6000, msg:"kalkan aktif" },
+  { key:"rozet",  label:"ROZET",    names:["rozet","badge","tiktok rozeti"],         type:"boost",  power:.18, ms:3000, msg:"ekstra enerji" },
+  { key:"galaxy", label:"GALAKSİ",  names:["galaxy","galaksi"],                     type:"slow",   power:.25, ms:4000, msg:"rakipler yavaşladı" },
+  { key:"aslan",  label:"ASLAN",    names:["aslan","lion"],                         type:"rocket", power:.90, ms:2500, msg:"ROKET HIZLANMA" }
+];
+function ruleForGift(name, diamonds) {
+  const n = norm(name);
+  for (const r of GIFT_RULES) if (r.names.some(x => norm(x) === n)) return r;
+  const d = diamonds || 1;
+  if (d >= 500) return GIFT_RULES.find(r => r.key === "aslan");
+  if (d >= 100) return GIFT_RULES.find(r => r.key === "galaxy");
+  if (d >= 5)   return GIFT_RULES.find(r => r.key === "gul");
+  return GIFT_RULES.find(r => r.key === "kalp");
+}
+
+/* ============================ SAHNE ============================ */
+const stage = document.getElementById("stage");
+const statusEl = document.getElementById("status");
+const countdownEl = document.getElementById("countdown");
+const popupEl = document.getElementById("popup");
+const winnerEl = document.getElementById("winner");
+const rankEl = document.getElementById("rank");
+const bannerEl = document.getElementById("banner");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8ecff5);
+scene.fog = new THREE.Fog(0xbfe4fa, 120, 330);
+
+const camera = new THREE.PerspectiveCamera(60, 9/16, .1, 500);
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+stage.insertBefore(renderer.domElement, stage.firstChild);
+
+function resize() {
+  const w = Math.floor(Math.min(innerWidth, innerHeight * 9/16));
+  const h = Math.floor(w * 16/9);
+  stage.style.width = w + "px";
+  stage.style.height = h + "px";
+  stage.style.fontSize = (w / 390 * 16) + "px";
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8d8a8, 1.45));
+const sun = new THREE.DirectionalLight(0xfff4d6, 1.6);
+sun.position.set(20, 50, 15);
+scene.add(sun);
+
+/* ---- Futbol sahası ---- */
+function canvasTex(w, h, draw) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+const outer = new THREE.Mesh(new THREE.PlaneGeometry(600, 800), new THREE.MeshLambertMaterial({ color:0x4f9a57 }));
+outer.rotation.x = -Math.PI/2; outer.position.set(0, -.03, -CFG.trackLength/2);
+scene.add(outer);
+
+const grassTex = canvasTex(64, 128, (g,w,h) => {
+  g.fillStyle = "#3fb14f"; g.fillRect(0,0,w,h/2);
+  g.fillStyle = "#349f45"; g.fillRect(0,h/2,w,h/2);
+});
+grassTex.repeat.set(1, FIELD_LENGTH / 16);
+const pitch = new THREE.Mesh(new THREE.PlaneGeometry(CFG.fieldWidth, FIELD_LENGTH), new THREE.MeshLambertMaterial({ map:grassTex }));
+pitch.rotation.x = -Math.PI/2;
+pitch.position.z = -CFG.trackLength/2;
+scene.add(pitch);
+
+const lineMat = new THREE.MeshBasicMaterial({ color:0xffffff });
+function flat(geo, x, z, mat = lineMat, y = .02) {
+  const m = new THREE.Mesh(geo, mat);
+  m.rotation.x = -Math.PI/2; m.position.set(x, y, z);
+  scene.add(m); return m;
+}
+const FZ0 = 30, FZ1 = -CFG.trackLength - 30, MID = -CFG.trackLength/2, HW = CFG.fieldWidth/2;
+flat(new THREE.PlaneGeometry(CFG.fieldWidth, .22), 0, FZ0);
+flat(new THREE.PlaneGeometry(CFG.fieldWidth, .22), 0, FZ1);
+flat(new THREE.PlaneGeometry(.22, FIELD_LENGTH), -HW + .11, MID);
+flat(new THREE.PlaneGeometry(.22, FIELD_LENGTH), HW - .11, MID);
+flat(new THREE.PlaneGeometry(CFG.fieldWidth, .22), 0, MID);
+flat(new THREE.RingGeometry(5.6, 5.85, 64), 0, MID);
+flat(new THREE.CircleGeometry(.3, 16), 0, MID);
+[[FZ0,-1],[FZ1,1]].forEach(([z0,dir]) => {
+  const zb = z0 + dir*16.5, zs = z0 + dir*5.5;
+  flat(new THREE.PlaneGeometry(20, .2), 0, zb + 0);
+  flat(new THREE.PlaneGeometry(.2, 16.5), -10, (z0+zb)/2);
+  flat(new THREE.PlaneGeometry(.2, 16.5), 10, (z0+zb)/2);
+  flat(new THREE.PlaneGeometry(9, .2), 0, zs);
+  flat(new THREE.PlaneGeometry(.2, 5.5), -4.5, (z0+zs)/2);
+  flat(new THREE.PlaneGeometry(.2, 5.5), 4.5, (z0+zs)/2);
+});
+flat(new THREE.PlaneGeometry(CFG.fieldWidth, .5), 0, 0, new THREE.MeshBasicMaterial({ color:0xffd400, transparent:true, opacity:.75 }), .03);
+
+function goal(z, dir) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshLambertMaterial({ color:0xffffff });
+  const post = new THREE.CylinderGeometry(.06,.06,2.44,8);
+  const bar = new THREE.CylinderGeometry(.06,.06,7.32,8);
+  [-3.66, 3.66].forEach(x => { const p = new THREE.Mesh(post, m); p.position.set(x,1.22,0); g.add(p); });
+  const b = new THREE.Mesh(bar, m); b.rotation.z = Math.PI/2; b.position.y = 2.44; g.add(b);
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(7.32,2.44), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.12, side:THREE.DoubleSide }));
+  net.position.set(0,1.22,dir*1.8); g.add(net);
+  g.position.z = z; scene.add(g);
+}
+goal(FZ0, 1); goal(FZ1, -1);
+
+/* Bitiş çizgisi + kemer */
+const FIN_Z = -CFG.trackLength;
+for (let i = 0; i < 34; i++) for (let j = 0; j < 2; j++) {
+  flat(new THREE.PlaneGeometry(1, 1), -HW + .5 + i, FIN_Z + (j ? .5 : -.5),
+    new THREE.MeshBasicMaterial({ color:(i + j) % 2 ? 0xffffff : 0x0d1117 }), .04);
+}
+const finTex = canvasTex(512, 128, (g,w,h) => {
+  g.fillStyle = "#ffd400"; g.fillRect(0,0,w,h);
+  g.fillStyle = "#0d1117"; for (let i=0;i<32;i++) { g.fillRect(i*16, (i%2)*8, 16, 8); g.fillRect(i*16, h-8-(i%2)*8, 16, 8); }
+  g.fillStyle = "#0d1117"; g.font = "bold 78px Arial"; g.textAlign = "center"; g.fillText("BİTİŞ", w/2, 88);
+});
+const finBanner = new THREE.Mesh(new THREE.PlaneGeometry(CFG.fieldWidth + 2, 4.2), new THREE.MeshBasicMaterial({ map:finTex, side:THREE.DoubleSide }));
+finBanner.position.set(0, 7.5, FIN_Z); scene.add(finBanner);
+[-HW - .5, HW + .5].forEach(x => {
+  const p = new THREE.Mesh(new THREE.BoxGeometry(.5, 9.6, .5), new THREE.MeshLambertMaterial({ color:0x4b5670 }));
+  p.position.set(x, 4.8, FIN_Z); scene.add(p);
+});
+
+/* ============================ STADYUM ============================ */
+const STD = { lA:0, lB:11, lYa:.9, lYb:7.1, wY:9.8, uA:14, uB:31, uYa:9.8, uYb:22, rA0:3, rY0:27.5, rA1:34, rY1:32 };
+const CELL = .9;
+const pk = a => a[(Math.random() * a.length) | 0];
+const cloneRep = (t, u, v) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(u, v); return c; };
+const palSeat = ["#274b92", "#b3282d", "#e0b020", "#e9e9ee", "#1c7f4a", "#2a2f3a"];
+const palShirt = ["#fdb912", "#a90432", "#ffed00", "#0b2a6b", "#ffffff", "#151515", "#7b1e3b", "#2aa3dd", "#e30613", "#1f8f3a"];
+const palSkin = ["#f3d1b0", "#e2b184", "#c68a5a", "#9a6038", "#6b4126"];
+
+function seatTexture(crowd) {
+  return canvasTex(128, 128, (g, w, h) => {
+    const n = 8, c = w / n;
+    g.fillStyle = "#171d2c"; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const px = x * c, py = y * c;
+      g.fillStyle = pk(palSeat); g.fillRect(px + 2, py + 6, c - 4, c - 7);
+      g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(px + 2, py + 6, c - 4, 3);
+      if (crowd && Math.random() < .8) {
+        g.fillStyle = pk(palShirt); g.fillRect(px + 3, py + 6, c - 6, c - 6);
+        g.fillStyle = pk(palSkin); g.beginPath(); g.arc(px + c / 2, py + 4, 2.8, 0, Math.PI * 2); g.fill();
+      }
+    }
+  });
+}
+const seatEmptyTex = seatTexture(false), seatCrowdTex = seatTexture(true);
+const concreteTex = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = "#c3c7ce"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(90,96,108,.45)"; g.lineWidth = 2;
+  g.strokeRect(1, 1, w - 2, h - 2); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+});
+const wallTex = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = "#cfd3da"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 8; i++) { g.fillStyle = "#4e607c"; g.fillRect(i * 32 + 5, 22, 22, 78); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(i * 32 + 5, 22, 22, 10); }
+  g.fillStyle = "#9aa1ad"; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 10, w, 10);
+});
+const roofTex = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = "#aeb5c0"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(60,66,80,.55)"; g.lineWidth = 2;
+  for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, h); g.stroke(); }
+  g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+});
+const ledTex = canvasTex(1024, 64, (g, w, h) => {
+  const cols = ["#d62828", "#1d4ed8", "#f59e0b", "#15803d", "#7c3aed", "#0891b2", "#111827", "#be185d"];
+  const txt = ["KOŞU YARIŞI", "SÜPER LİG", "CANLI YAYIN", "TAKIMINI YAZ", "HEDİYE AT", "BİTİŞE KOŞ", "SÜPER KOŞU", "KATIL"];
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = cols[i]; g.fillRect(i * 128, 0, 128, h);
+    g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(i * 128, 0, 128, 6);
+    g.fillStyle = "#fff"; g.font = "bold 17px Arial"; g.textAlign = "center"; g.fillText(txt[i], i * 128 + 64, 38);
+  }
+});
+const lightTex = canvasTex(128, 64, (g, w, h) => {
+  g.fillStyle = "#2b303b"; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) { g.fillStyle = "#fffdf0"; g.beginPath(); g.arc(8 + x * 16, 8 + y * 16, 5.5, 0, Math.PI * 2); g.fill(); }
+});
+const screenTex = canvasTex(512, 128, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#0b1f4b"); gr.addColorStop(.5, "#1d4ed8"); gr.addColorStop(1, "#0b1f4b");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#ffd400"; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
+  g.fillStyle = "#fff"; g.font = "bold 46px Arial"; g.textAlign = "center"; g.fillText("SÜPER LİG", w / 2, 56);
+  g.fillStyle = "#ffd400"; g.font = "bold 38px Arial"; g.fillText("KOŞU YARIŞI", w / 2, 102);
+});
+
+function quad(p0, p1, p2, p3, mat) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute([...p0.toArray(), ...p1.toArray(), ...p2.toArray(), ...p3.toArray()], 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); scene.add(m); return m;
+}
+
+const crowdList = [];
+const steelMat = new THREE.MeshLambertMaterial({ color:0x8f97a6 });
+const mastMat = new THREE.MeshLambertMaterial({ color:0x6b7280 });
+
+function buildStand(cx, cz, dx, dz, L, towers, screen) {
+  const tx = -dz, tz = dx;
+  const P = (a, y, w) => new THREE.Vector3(cx + dx * a + tx * w, y, cz + dz * a + tz * w);
+  const lamM = map => new THREE.MeshLambertMaterial({ map, side:THREE.DoubleSide });
+  const basM = map => new THREE.MeshBasicMaterial({ map, side:THREE.DoubleSide });
+  const Q = (a0, y0, a1, y1, mat) => quad(P(a0, y0, -L / 2), P(a0, y0, L / 2), P(a1, y1, L / 2), P(a1, y1, -L / 2), mat);
+  const sl = (a0, y0, a1, y1) => Math.hypot(a1 - a0, y1 - y0);
+  const S = STD, rowSp = .9, R = 7;
+
+  Q(0, 0, 0, 1.15, basM(cloneRep(ledTex, L / 17.6, 1)));
+  const Ls = sl(S.lA, S.lYa, S.lB, S.lYb), nf = Math.min(.6, R * rowSp / Ls);
+  const am = S.lA + (S.lB - S.lA) * nf, ym = S.lYa + (S.lYb - S.lYa) * nf;
+  Q(S.lA, S.lYa, am, ym, lamM(cloneRep(seatEmptyTex, L / 7.2, Ls * nf / 7.2)));
+  Q(am, ym, S.lB, S.lYb, lamM(cloneRep(seatCrowdTex, L / 7.2, Ls * (1 - nf) / 7.2)));
+  Q(S.lB, S.lYb, S.lB, S.wY, lamM(cloneRep(concreteTex, L / 4, 1)));
+  Q(S.lB, S.wY, S.uA, S.wY, lamM(cloneRep(concreteTex, L / 4, 1)));
+  const Lu = sl(S.uA, S.uYa, S.uB, S.uYb);
+  Q(S.uA, S.uYa, S.uB, S.uYb, lamM(cloneRep(seatCrowdTex, L / 7.2, Lu / 7.2)));
+  Q(S.uB, S.uYb, S.uB, 31, lamM(cloneRep(wallTex, L / 16, 1)));
+  const roofY = a => S.rY0 + (S.rY1 - S.rY0) * (a - S.rA0) / (S.rA1 - S.rA0);
+  Q(S.rA0, S.rY0, S.rA1, S.rY1, lamM(cloneRep(roofTex, L / 8, 4)));
+  Q(S.rA0, S.rY0, S.rA0, S.rY0 + 1.3, new THREE.MeshBasicMaterial({ color:0xf3f6fb, side:THREE.DoubleSide }));
+
+  const a0 = P(S.rA0 + .5, roofY(S.rA0 + .5) - .5, 0), b0 = P(S.uB + 2, roofY(S.uB + 2) - .5, 0);
+  const beamGeo = new THREE.BoxGeometry(.45, .45, a0.distanceTo(b0));
+  for (let w = -L / 2 + 8; w < L / 2; w += 14) {
+    const a = P(S.rA0 + .5, roofY(S.rA0 + .5) - .5, w), b = P(S.uB + 2, roofY(S.uB + 2) - .5, w);
+    const m = new THREE.Mesh(beamGeo, steelMat); m.position.copy(a).add(b).multiplyScalar(.5); m.lookAt(b); scene.add(m);
+  }
+  [8, 18, 28].forEach(aa => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.3, .3, L), steelMat);
+    m.position.copy(P(aa, roofY(aa) - .4, 0)); m.lookAt(P(aa, roofY(aa) - .4, L)); scene.add(m);
+  });
+
+  for (let i = 0; i < towers; i++) {
+    const w = -L / 2 + (i + .5) * L / towers;
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(1, 40, 1), mastMat); mast.position.copy(P(36, 20, w)); scene.add(mast);
+    const pan = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), new THREE.MeshBasicMaterial({ map:lightTex, side:THREE.DoubleSide }));
+    pan.position.copy(P(35, 41, w)); pan.lookAt(P(-40, 3, w)); scene.add(pan);
+  }
+  if (screen) {
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(32, 8), new THREE.MeshBasicMaterial({ map:screenTex, side:THREE.DoubleSide }));
+    sc.position.copy(P(7, 22.5, 0)); sc.lookAt(P(-40, 8, 0)); scene.add(sc);
+    [-15, 15].forEach(w => { const c = new THREE.Mesh(new THREE.BoxGeometry(.2, 6, .2), steelMat); c.position.copy(P(7, 26, w)); scene.add(c); });
+  }
+
+  const yaw = Math.atan2(dx, dz);
+  for (let k = 0; k < R; k++) {
+    const u = (k + .5) * rowSp / Ls, a = S.lA + (S.lB - S.lA) * u, y = S.lYa + (S.lYb - S.lYa) * u + .04;
+    for (let w = -L / 2 + .45; w < L / 2 - .2; w += CELL) {
+      if (Math.random() < .17) continue;
+      const q = P(a, y, w + (Math.random() - .5) * .1);
+      crowdList.push([q.x, q.y, q.z, yaw + (Math.random() - .5) * .25, Math.random() * 6.28, .92 + Math.random() * .16, pk(palShirt), pk(palSkin)]);
+    }
+  }
+}
+
+buildStand(-(HW + 2.4), MID, -1, 0, FIELD_LENGTH + 4.8, 4, false);
+buildStand(HW + 2.4, MID, 1, 0, FIELD_LENGTH + 4.8, 4, false);
+buildStand(0, FZ0 + 2.4, 0, 1, 2 * (HW + 2.4 + 34), 2, true);
+buildStand(0, FZ1 - 2.4, 0, -1, 2 * (HW + 2.4 + 34), 2, true);
+
+const Crowd = (() => {
+  const n = crowdList.length, dummy = new THREE.Object3D();
+  const torso = new THREE.InstancedMesh(new THREE.BoxGeometry(.42, .52, .28).translate(0, .46, 0), new THREE.MeshLambertMaterial({ color:0xffffff }), n);
+  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(.14, 8, 6).translate(0, .92, 0), new THREE.MeshLambertMaterial({ color:0xffffff }), n);
+  torso.frustumCulled = head.frustumCulled = false;
+  const col = new THREE.Color();
+  crowdList.forEach((c, i) => {
+    dummy.position.set(c[0], c[1], c[2]); dummy.rotation.set(0, c[3], 0); dummy.scale.setScalar(c[5]); dummy.updateMatrix();
+    torso.setMatrixAt(i, dummy.matrix); head.setMatrixAt(i, dummy.matrix);
+    torso.setColorAt(i, col.set(c[6])); head.setColorAt(i, col.set(c[7]));
+  });
+  scene.add(torso, head);
+  return {
+    update(time, amp) {
+      for (let i = 0; i < n; i++) {
+        const c = crowdList[i];
+        dummy.position.set(c[0], c[1] + Math.abs(Math.sin(time * 7 + c[4])) * amp, c[2]);
+        dummy.rotation.set(0, c[3], 0); dummy.scale.setScalar(c[5]); dummy.updateMatrix();
+        torso.setMatrixAt(i, dummy.matrix); head.setMatrixAt(i, dummy.matrix);
+      }
+      torso.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true;
+    }
+  };
+})();
+let crowdT0 = -99, crowdActive = false;
+
+/* Teknik alan (yedek kulübesi), köşe bayrakları */
+[-1, 1].forEach(sd => {
+  const g = new THREE.Group();
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(.6, .45, 6.4), new THREE.MeshLambertMaterial({ color:0x20242e })); bench.position.set(-sd * .3, .4, 0);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.6, 6.6), new THREE.MeshLambertMaterial({ color:0x9fd4f0, transparent:true, opacity:.35 })); back.position.set(sd * .7, 1.1, 0);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, .12, 6.8), new THREE.MeshLambertMaterial({ color:0xdfe6f0, transparent:true, opacity:.75 })); roof.position.set(0, 2.2, 0);
+  g.add(bench, back, roof); g.position.set(sd * (HW + 1.35), 0, -8); scene.add(g);
+});
+[[-HW, FZ0], [HW, FZ0], [-HW, FZ1], [HW, FZ1]].forEach(([x, z]) => {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5, 6), new THREE.MeshLambertMaterial({ color:0xffffff })); pole.position.set(x, .75, z);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(.45, .3), new THREE.MeshBasicMaterial({ color:0xe30613, side:THREE.DoubleSide })); flag.position.set(x + .22, 1.35, z);
+  scene.add(pole, flag);
+});
+
+/* ============================ İNSAN MODELİ ============================ */
+const SHARED = {};
+function sg(name, make) { if (!SHARED[name]) { SHARED[name] = make(); SHARED[name].userData.shared = true; } return SHARED[name]; }
+const matCache = new Map();
+function lam(color, opts = {}) {
+  const k = color + JSON.stringify(opts);
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshLambertMaterial({ color, ...opts }));
+  return matCache.get(k);
+}
+const shirtCache = new Map();
+function shirtMat(team) {
+  if (shirtCache.has(team.id)) return shirtCache.get(team.id);
+  const css = n => "#" + n.toString(16).padStart(6, "0");
+  const tex = canvasTex(256, 64, (g,w,h) => {
+    if (team.pattern === "solid") { g.fillStyle = css(team.c1); g.fillRect(0,0,w,h); }
+    else if (team.pattern === "halves") { g.fillStyle = css(team.c1); g.fillRect(0,0,w/2,h); g.fillStyle = css(team.c2); g.fillRect(w/2,0,w/2,h); }
+    else { const N = 12; for (let i=0;i<N;i++) { g.fillStyle = css(i%2 ? team.c2 : team.c1); g.fillRect(i*w/N,0,w/N+1,h); } }
+  });
+  const m = new THREE.MeshLambertMaterial({ map:tex });
+  shirtCache.set(team.id, m);
+  return m;
+}
+
+const SKINS = [0xf3d1b0, 0xe2b184, 0xc68a5a, 0x9a6038, 0x6b4126, 0x432818];
+const HAIR_COLORS = [0x0b0b0b, 0x1a110a, 0x2b1a10, 0x4a2c17, 0x7a4a24, 0xb98a3e, 0xd9b45a, 0x9c3d1b];
+const HAIR_TYPES = ["tousled","tousled","tousled","buzz","buzz","afro","afro","curly","curly","long","long","mohawk","ponytail","bald"];
+const SHOE_COLORS = [0xffffff, 0x111111, 0xe63946, 0x2a9d8f, 0xffd60a, 0x3a86ff];
+const pick = a => a[(Math.random() * a.length) | 0];
+
+function rbox(w, h, d, e = .32, ws = 20, hs = 14) {
+  return sg("rb" + [w, h, d, e, ws, hs].join("_"), () => {
+    const geo = new THREE.SphereGeometry(1, ws, hs);
+    const p = geo.attributes.position, uv = geo.attributes.uv;
+    const f = v => Math.sign(v) * Math.pow(Math.abs(v), e);
+    for (let i = 0; i < p.count; i++) {
+      p.setXYZ(i, f(p.getX(i)) * w / 2, f(p.getY(i)) * h / 2, f(p.getZ(i)) * d / 2);
+      uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  });
+}
+
+function addHair(head, type, mat) {
+  const add = (w, h, d, x, y, z, e = .3) => { const m = new THREE.Mesh(rbox(w, h, d, e, 14, 10), mat); m.position.set(x, y, z); head.add(m); return m; };
+  const base = () => { add(.335, .08, .335, 0, .13, 0); add(.335, .2, .07, 0, .04, .135); add(.04, .12, .2, -.155, .05, .03); add(.04, .12, .2, .155, .05, .03); };
+  if (type === "bald") return;
+  if (type === "buzz") { add(.325, .045, .325, 0, .14, 0); add(.325, .12, .04, 0, .07, .14); return; }
+  if (type === "afro") { add(.46, .36, .44, 0, .1, .04, .4); return; }
+  if (type === "tousled") {
+    base(); add(.32, .05, .05, 0, .115, -.135);
+    for (let i = 0; i < 6; i++) { const m = add(.06 + Math.random() * .03, .08, .06, (Math.random() - .5) * .26, .19, (Math.random() - .5) * .26, .4); m.rotation.set((Math.random() - .5) * .6, Math.random() * 3, (Math.random() - .5) * .6); }
+    return;
+  }
+  if (type === "curly") {
+    add(.335, .07, .335, 0, .13, 0); add(.335, .2, .07, 0, .04, .135);
+    for (let i = 0; i < 10; i++) add(.085, .085, .085, (Math.random() - .5) * .27, .17 + Math.random() * .03, (Math.random() - .5) * .27, .5);
+    return;
+  }
+  if (type === "long") {
+    add(.335, .08, .335, 0, .13, 0); add(.34, .44, .07, 0, -.04, .14); add(.05, .3, .2, -.16, -.02, .05); add(.05, .3, .2, .16, -.02, .05); add(.32, .05, .05, 0, .115, -.135);
+    return;
+  }
+  if (type === "mohawk") { add(.07, .11, .33, 0, .17, 0, .4); return; }
+  if (type === "ponytail") {
+    base(); const t = add(.075, .24, .075, 0, -.02, .21, .4); t.rotation.x = .25;
+  }
+}
+
+function buildHuman(team, look) {
+  const root = new THREE.Group();
+  const model = new THREE.Group();
+  model.position.y = .02;
+  model.scale.set(look.w * 1.12, look.h * 1.12, look.w * 1.12);
+  root.add(model);
+  const body = new THREE.Group(); model.add(body);
+
+  const skin = lam(look.skin), shorts = lam(team.shorts), sock = lam(team.socks), shoe = lam(look.shoe);
+  const hairMat = lam(look.hair), dark = lam(0x14110f), white = lam(0xf4f4f4), c1 = lam(team.c1);
+  const HIP_Y = .665;
+  const mk = (geo, mat, x = 0, y = 0, z = 0, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (parent) parent.add(m); return m; };
+
+  mk(rbox(.43, .2, .235, .3), shorts, 0, HIP_Y + .04, 0, body);
+  const chest = new THREE.Group(); chest.position.y = .72; body.add(chest);
+  mk(rbox(.42, .54, .23, .3), shirtMat(team), 0, .27, 0, chest);
+
+  const head = new THREE.Group(); head.position.y = .69; chest.add(head);
+  mk(rbox(.3, .3, .3, .28), skin, 0, 0, 0, head);
+  const eyeW = rbox(.07, .05, .02, .5, 8, 6), eyeP = rbox(.035, .045, .02, .5, 8, 6), brow = rbox(.085, .018, .02, .5, 8, 6), ear = rbox(.03, .07, .05, .4, 8, 6);
+  [-1, 1].forEach(s => {
+    mk(eyeW, white, s * .075, .03, -.145, head);
+    mk(eyeP, dark, s * .07, .03, -.157, head);
+    mk(brow, hairMat, s * .075, .085, -.148, head);
+    mk(ear, skin, s * .152, 0, 0, head);
+  });
+  mk(rbox(.04, .04, .03, .5, 8, 6), skin, 0, -.02, -.155, head);
+  const mouthMat = lam(0x5a2a22), cg = rbox(.022, .022, .02, .5, 8, 6);
+  const mid = mk(rbox(.075, .016, .02, .5, 8, 6), mouthMat, 0, -.075, -.149, head);
+  const cL = mk(cg, mouthMat, 0, 0, -.149, head), cR = mk(cg, mouthMat, 0, 0, -.149, head);
+  const teeth = mk(rbox(.06, .02, .02, .5, 8, 6), white, 0, -.085, -.151, head);
+  let sm = .2, op = 0;
+  function apply() {
+    mid.scale.set((1 + sm * .9) * (1 - .4 * op), 1 + op * 4.5, 1);
+    cL.position.set(-(.04 + sm * .035), -.075 + sm * .03, -.149);
+    cR.position.set(.04 + sm * .035, -.075 + sm * .03, -.149);
+    cL.visible = cR.visible = op < .3;
+    teeth.visible = sm > .45 && op < .3; teeth.scale.x = .6 + sm * .9;
+  }
+  function setSmile(v) { sm = v; apply(); }
+  function setOpen(v) { op = v; apply(); }
+  setSmile(.2);
+  addHair(head, look.hairType, hairMat);
+
+  function makeArm(side) {
+    const sh = new THREE.Group(); sh.position.set(side * .275, .47, 0); chest.add(sh);
+    mk(rbox(.15, .17, .15, .3), c1, 0, -.04, 0, sh);
+    mk(rbox(.125, .3, .125, .3), skin, 0, -.14, 0, sh);
+    const el = new THREE.Group(); el.position.y = -.28; sh.add(el);
+    mk(rbox(.118, .27, .118, .3), skin, 0, -.125, 0, el);
+    mk(rbox(.12, .1, .12, .35), skin, 0, -.27, 0, el);
+    return { sh, el };
+  }
+  function makeLeg(side) {
+    const hip = new THREE.Group(); hip.position.set(side * .105, HIP_Y, 0); body.add(hip);
+    mk(rbox(.165, .34, .165, .3), skin, 0, -.15, 0, hip);
+    mk(rbox(.19, .26, .19, .3), shorts, 0, -.1, 0, hip);
+    const knee = new THREE.Group(); knee.position.y = -.32; hip.add(knee);
+    mk(rbox(.15, .3, .15, .3), skin, 0, -.14, 0, knee);
+    mk(rbox(.16, .2, .16, .3), sock, 0, -.2, 0, knee);
+    mk(rbox(.17, .09, .26, .35), shoe, 0, -.3, -.04, knee);
+    return { hip, knee };
+  }
+  const aL = makeArm(-1), aR = makeArm(1), lL = makeLeg(-1), lR = makeLeg(1);
+  return { root, model, body, chest, head, setSmile, setOpen, shL:aL.sh, elL:aL.el, shR:aR.sh, elR:aR.el, hipL:lL.hip, kneeL:lL.knee, hipR:lR.hip, kneeR:lR.knee };
+}
+
+const jointsOf = r => [r.body, r.chest, r.head, r.shL, r.shR, r.elL, r.elR, r.hipL, r.hipR, r.kneeL, r.kneeR];
+function snap(r) { return jointsOf(r).map(j => [j.rotation.x, j.rotation.y, j.rotation.z]).concat([[r.body.position.y, 0, 0]]); }
+function blendFrom(r, sn, w) {
+  const js = jointsOf(r);
+  js.forEach((j, i) => { j.rotation.x += (sn[i][0] - j.rotation.x) * w; j.rotation.y += (sn[i][1] - j.rotation.y) * w; j.rotation.z += (sn[i][2] - j.rotation.z) * w; });
+  r.body.position.y += (sn[js.length][0] - r.body.position.y) * w;
+}
+function shout(t) {
+  const el = document.getElementById("shout");
+  el.textContent = t; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+}
+const CELEBS = ["slide", "siu", "ears"];
+let celebIdx = Math.floor(Math.random() * 3);
+
+function resetRig(r) {
+  for (const j of [r.body, r.chest, r.head, r.shL, r.shR, r.elL, r.elR, r.hipL, r.hipR, r.kneeL, r.kneeR]) j.rotation.set(0, 0, 0);
+  r.body.position.y = 0;
+}
+
+/* ============================ ANİMASYONLAR ============================ */
+const S = Math.sin, C = Math.cos;
+function pose(r, kind, t, ph, rate = 1) {
+  resetRig(r);
+  switch (kind) {
+    case "run": {
+      const p = t * 12 * rate + ph;
+      r.hipL.rotation.x = S(p) * .95; r.hipR.rotation.x = -S(p) * .95;
+      r.kneeL.rotation.x = -(Math.max(0, C(p)) * 1.4 + .1);
+      r.kneeR.rotation.x = -(Math.max(0, -C(p)) * 1.4 + .1);
+      r.shL.rotation.x = -S(p) * .9; r.shR.rotation.x = S(p) * .9;
+      r.elL.rotation.x = 1.15; r.elR.rotation.x = 1.15;
+      r.body.rotation.x = -.18; r.chest.rotation.y = S(p) * .13;
+      r.body.position.y = Math.abs(C(p)) * .07 - .02;
+      break; }
+    case "jacks": {
+      const c = (S(t * 5.5 + ph) + 1) / 2;
+      const a = .12 + c * 2.8;
+      r.shL.rotation.z = -a; r.shR.rotation.z = a;
+      r.hipL.rotation.z = -(.05 + c * .33); r.hipR.rotation.z = .05 + c * .33;
+      r.elL.rotation.x = .15; r.elR.rotation.x = .15;
+      r.body.position.y = c * .1;
+      break; }
+    case "knees": {
+      const p = t * 9 + ph;
+      const l = Math.max(0, S(p)), rr = Math.max(0, -S(p));
+      r.hipL.rotation.x = l * 1.45; r.kneeL.rotation.x = -l * 1.5;
+      r.hipR.rotation.x = rr * 1.45; r.kneeR.rotation.x = -rr * 1.5;
+      r.shL.rotation.x = -S(p) * .8; r.shR.rotation.x = S(p) * .8;
+      r.elL.rotation.x = 1.3; r.elR.rotation.x = 1.3;
+      r.body.position.y = Math.abs(S(p)) * .06;
+      break; }
+    case "twist": {
+      const w = S(t * 2.4 + ph);
+      r.chest.rotation.y = w * .75; r.head.rotation.y = -w * .4;
+      r.shL.rotation.z = -1.45; r.shR.rotation.z = 1.45;
+      r.elL.rotation.x = .2; r.elR.rotation.x = .2;
+      r.kneeL.rotation.x = -.18; r.kneeR.rotation.x = -.18;
+      r.hipL.rotation.x = .09; r.hipR.rotation.x = .09;
+      r.body.position.y = -.03;
+      break; }
+    case "greet": {
+      r.shR.rotation.z = 2.55; r.elR.rotation.z = S(t * 10) * .55;
+      r.shL.rotation.z = -.15; r.head.rotation.z = .1;
+      r.body.position.y = Math.abs(S(t * 5 + ph)) * .04;
+      break; }
+    case "ready": {
+      const b = S(t * 3 + ph) * .015;
+      r.body.rotation.x = -.3; r.body.position.y = -.1 + b;
+      r.hipL.rotation.x = .75; r.kneeL.rotation.x = -.85;
+      r.hipR.rotation.x = -.15; r.kneeR.rotation.x = -.55;
+      r.shL.rotation.x = -.7; r.shR.rotation.x = .85;
+      r.elL.rotation.x = 1.3; r.elR.rotation.x = 1.3;
+      break; }
+    case "cheer": {
+      const w = S(t * 8 + ph) * .3;
+      r.shL.rotation.z = -(2.4 + w); r.shR.rotation.z = 2.4 - w;
+      r.elL.rotation.x = .2; r.elR.rotation.x = .2;
+      r.body.position.y = Math.abs(S(t * 6 + ph)) * .16;
+      r.head.rotation.x = -.15;
+      break; }
+    default: {
+      r.shL.rotation.z = -.07 - S(t * 2 + ph) * .02; r.shR.rotation.z = .07 + S(t * 2 + ph) * .02;
+      r.body.position.y = S(t * 2 + ph) * .008;
+    }
+  }
+}
+const WARM = ["jacks", "knees", "twist"];
+
+/* ============================ OYUNCU ============================ */
+function makeLabel(user, team, num) {
+  const css = n => "#" + n.toString(16).padStart(6, "0");
+  const lum = n => (((n >> 16) & 255) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) / 255;
+  const c = document.createElement("canvas"); c.width = 512; c.height = 200;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(0,0,0,.62)";
+  g.beginPath(); g.roundRect(6, 6, 500, 188, 36); g.fill();
+  g.fillStyle = css(team.c1); g.beginPath(); g.arc(70, 100, 48, 0, Math.PI*2); g.fill();
+  g.lineWidth = 6; g.strokeStyle = css(team.c2); g.stroke();
+  g.fillStyle = lum(team.c1) > .5 ? "#111" : "#fff"; g.font = "bold 50px Arial"; g.textAlign = "center";
+  g.fillText(String(num), 70, 118);
+  g.textAlign = "left"; g.fillStyle = "#fff"; g.font = "bold 58px Arial";
+  const u = user.length > 13 ? user.slice(0, 12) + "…" : user;
+  g.fillText("@" + u, 135, 90);
+  g.fillStyle = lum(team.c1) < .25 ? (lum(team.c2) < .25 ? "#fff" : css(team.c2)) : css(team.c1);
+  g.font = "bold 40px Arial"; g.fillText(team.name, 135, 150);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function cssHex(n) { return "#" + n.toString(16).padStart(6, "0"); }
+function rankRowFor(r) {
+  if (r.rankRow) return r.rankRow;
+  const row = document.createElement("div"); row.className = "rk";
+  row.innerHTML = '<span class="n"></span><span class="av"></span><span class="u"></span><span class="t"></span><span class="d"></span>';
+  const av = row.querySelector(".av"), c = r.team.c1;
+  const lum = (((c >> 16) & 255) * .3 + ((c >> 8) & 255) * .59 + (c & 255) * .11) / 255;
+  av.style.background = cssHex(c); av.style.borderColor = cssHex(r.team.c2); av.style.color = lum > .55 ? "#111" : "#fff";
+  av.textContent = r.user.charAt(0).toUpperCase();
+  if (r.avatar) {
+    const img = new Image(); img.referrerPolicy = "no-referrer"; img.alt = "";
+    img.onload = () => { av.textContent = ""; av.appendChild(img); };
+    img.src = r.avatar;
+  }
+  row.querySelector(".u").textContent = "@" + r.user; row.querySelector(".t").textContent = r.team.name;
+  r.rankRow = row; return row;
+}
+const fxList = [];
+let simNow = 0;
+
+class Runner {
+  constructor(user, team, idx, num, avatar) {
+    this.user = user; this.team = team; this.idx = idx; this.num = num; this.avatar = avatar || ""; this.stopT0 = -1; this.rankRow = null;
+    this.look = {
+      skin: pick(SKINS), hairType: pick(HAIR_TYPES),
+      hair: 0, shoe: pick(SHOE_COLORS),
+      w: .94 + Math.random() * .14, h: .94 + Math.random() * .14
+    };
+    const dk = this.look.skin <= 0x6b4126;
+    this.look.hair = dk ? pick(HAIR_COLORS.slice(0, 3)) : pick(HAIR_COLORS);
+    this.rig = buildHuman(team, this.look);
+    this.root = this.rig.root;
+    this.celebrate = null; this.shouted = false; this.earStart = -1; this.smile = .2; this.open = 0; this.openT = 0; this.siuDone = false; this.puffCycle = -1;
+    this.introKind = ["hop", "blow", "smile"][(num - 1) % 3];
+    scene.add(this.root);
+
+    const blob = new THREE.Mesh(sg("blob", () => new THREE.CircleGeometry(.5, 16)), lam(0x000000, { transparent:true, opacity:.32, depthWrite:false }));
+    blob.rotation.x = -Math.PI/2; blob.position.y = .03; this.root.add(blob);
+
+    this.labelTex = makeLabel(user, team, num);
+    this.label = new THREE.Sprite(new THREE.SpriteMaterial({ map:this.labelTex, depthTest:false, transparent:true }));
+    this.label.scale.set(1.75, .68, 1);
+    this.label.renderOrder = 10;
+    this.labelBaseY = 2.12 + (idx % 3) * .02;
+    this.label.position.y = this.labelBaseY;
+    this.root.add(this.label);
+
+    this.ph = Math.random() * 6.28;
+    this.mode = "enter"; this.t = 0;
+    this.slot = lobbySlot(idx);
+    const side = Math.random() < .5 ? -1 : 1;
+    this.from = new THREE.Vector3(side * (CFG.fieldWidth/2 - 1), 0, this.slot.z + (Math.random() * 4 - 1));
+    this.root.position.copy(this.from);
+    const d = new THREE.Vector3().subVectors(this.slot, this.from);
+    this.dur = Math.max(.9, d.length() / 4.6);
+    this.enterYaw = Math.atan2(-d.x, -d.z);
+    this.root.rotation.y = this.enterYaw;
+    this.warmIdx = (Math.random() * 3) | 0; this.warmT = 0;
+    this.warmLen = 4.2 + Math.random() * 2.5;
+    this.finished = false; this.dist = 0;
+    this.baseSpeed = BASE_SPEED * (.97 + Math.random() * .06);
+    this.noisePh = Math.random() * 6.28; this.noiseF = .35 + Math.random() * .5;
+    this.fx = { boostV:0, boostUntil:0, slowV:0, slowUntil:0, shieldUntil:0 };
+    this.lastGift = {};
+  }
+
+  startIntro() { this.mode = "intro"; this.t = 0; }
+
+  setLabelStagger(k) { this.label.position.y = this.labelBaseY + k * .3; }
+
+  speedMult() {
+    const f = this.fx;
+    let m = 1;
+    if (simNow < f.boostUntil) m += f.boostV;
+    if (simNow < f.slowUntil && simNow >= f.shieldUntil) m -= f.slowV;
+    const noise = 1 + .04 * S(simNow * this.noiseF + this.noisePh);
+    return Math.max(.55, Math.min(1.95, m)) * noise;
+  }
+
+  goTo(pos, dur, nextMode) {
+    this.from = this.root.position.clone(); this.slot = pos.clone();
+    const d = new THREE.Vector3().subVectors(pos, this.from);
+    this.dur = Math.max(.6, dur); this.enterYaw = d.length() > .05 ? Math.atan2(-d.x, -d.z) : 0;
+    this.after = nextMode; this.mode = "move"; this.t = 0;
+  }
+
+  update(dt, rdt) {
+    this.t += dt; this.openT = 0;
+    const r = this.rig, p = this.root.position;
+    switch (this.mode) {
+      case "enter": case "move": {
+        const k = Math.min(1, this.t / this.dur), e = k * k * (3 - 2 * k);
+        p.lerpVectors(this.from, this.slot, e);
+        this.root.rotation.y = this.enterYaw;
+        pose(r, "run", this.t, this.ph, .75);
+        if (k >= 1) {
+          this.root.rotation.y = 0;
+          this.mode = this.mode === "enter" ? "wait" : (this.after || "ready"); this.t = 0;
+        }
+        break; }
+      case "wait": {
+        this.root.rotation.y *= Math.exp(-dt * 6);
+        pose(r, "idle", this.t, this.ph);
+        if (focusRunner !== this || realNow > focusUntil) { this.mode = "greet"; this.t = 0; }
+        break; }
+      case "intro": {
+        const T = this.t, kind = this.introKind;
+        resetRig(r); p.y = 0; this.root.rotation.y = 0;
+        let len = 4;
+        if (kind === "hop") {
+          len = 3.8;
+          const ph = (T * 1.7) % 1, air = 4 * ph * (1 - ph), bend = 1 - air;
+          p.y = air * .34;
+          r.hipL.rotation.x = r.hipR.rotation.x = .12 + .45 * bend;
+          r.kneeL.rotation.x = r.kneeR.rotation.x = -(.1 + .9 * bend);
+          r.shL.rotation.z = -(.15 + .5 * air); r.shR.rotation.z = .15 + .5 * air;
+          r.shL.rotation.x = r.shR.rotation.x = -.5 * bend + .3 * air;
+          r.elL.rotation.x = r.elR.rotation.x = .3;
+          r.body.position.y = -.12 * bend; r.body.rotation.x = -.1 * bend;
+        } else if (kind === "blow") {
+          len = 5.2;
+          const a = T % 2.2, cyc = Math.floor(T / 2.2);
+          let w = 0;
+          if (a >= .9 && a < 1.3) w = (a - .9) / .4; else if (a >= 1.3 && a < 1.9) w = 1; else if (a >= 1.9 && a < 2.2) w = 1 - (a - 1.9) / .3;
+          const sw = w * w * (3 - 2 * w), rub = (1 - sw) * S(T * 22) * .16;
+          r.shL.rotation.set(.9 + .3 * sw, 0, .9); r.shR.rotation.set(.9 + .3 * sw, 0, -.9);
+          r.elL.rotation.x = r.elR.rotation.x = 1.5 + .5 * sw + rub;
+          r.head.rotation.x = -.18 * sw;
+          r.body.rotation.x = -.1; r.body.rotation.z = S(T * 33) * .012;
+          r.hipL.rotation.x = r.hipR.rotation.x = .12; r.kneeL.rotation.x = r.kneeR.rotation.x = -.2;
+          r.body.position.y = -.03 + S(T * 35) * .006;
+          this.openT = (a > 1.35 && a < 1.85) ? 1 : 0;
+          if (a > 1.4 && this.puffCycle !== cyc) { this.puffCycle = cyc; emitPuffs(r.head); }
+        } else {
+          len = 5.0;
+          const k = Math.min(1, T / 1.2), k2 = k * k * (3 - 2 * k);
+          r.head.rotation.y = -.38 * k2; r.head.rotation.x = .16 * k2; r.chest.rotation.y = -.14 * k2;
+          r.shL.rotation.z = -.1; r.shR.rotation.z = .1;
+          r.body.position.y = S(T * 1.6) * .01;
+        }
+        if (T > len) { this.mode = "warm"; this.t = 0; this.warmT = 0; this.siuDone = true; game.onSiuDone(this); }
+        break; }
+      case "greet": {
+        this.root.rotation.y *= Math.exp(-dt * 6);
+        pose(r, "greet", this.t, this.ph);
+        if (this.t > 2.2) { this.mode = "warm"; this.t = 0; this.warmT = 0; }
+        break; }
+      case "warm": {
+        this.warmT += dt;
+        if (this.warmT > this.warmLen) { this.warmT = 0; this.warmIdx = (this.warmIdx + 1) % WARM.length; this.warmLen = 4.2 + Math.random() * 2.5; }
+        pose(r, WARM[this.warmIdx], this.t, this.ph);
+        break; }
+      case "ready": pose(r, "ready", this.t, this.ph); break;
+      case "race": {
+        const v = this.baseSpeed * this.speedMult();
+        this.speed = v;
+        p.z -= v * dt;
+        pose(r, "run", this.t, this.ph, v / BASE_SPEED);
+        if (p.z <= FIN_Z && !this.finished) { this.finished = true; this.celSnap = snap(r); game.onCross(this); this.mode = this.celebrate ? "celebrate" : "stop"; this.t = 0; this.stopT0 = -1; }
+        break; }
+      case "celebrate": {
+        const T = this.t, kind = this.celebrate, PI = Math.PI;
+        resetRig(r); p.y = 0;
+        if (kind === "slide") {
+          const k = Math.min(1, T / .3), e = k * k * (3 - 2 * k);
+          this.speed *= Math.exp(-dt * .95); p.z -= this.speed * dt;
+          r.hipL.rotation.x = r.hipR.rotation.x = .1 * e; r.kneeL.rotation.x = r.kneeR.rotation.x = -1.5 * e;
+          r.body.position.y = -.27 * e; r.body.rotation.x = .4 * e;
+          r.shL.rotation.z = -1.5 * e; r.shR.rotation.z = 1.5 * e; r.elL.rotation.x = r.elR.rotation.x = .25 * e;
+          r.head.rotation.x = .3 * e; this.openT = e;
+          if (T < .3) blendFrom(r, this.celSnap, 1 - e);
+        } else if (kind === "siu") {
+          this.speed *= Math.exp(-dt * 2.4); p.z -= this.speed * dt;
+          if (T < 1.1) {
+            const tn = Math.max(0, Math.min(1, (T - .2) / .7));
+            this.root.rotation.y = PI * (tn * tn * (3 - 2 * tn));
+            pose(r, "run", T, this.ph, Math.max(.2, Math.min(1, this.speed / BASE_SPEED)));
+            if (T < .3) blendFrom(r, this.celSnap, 1 - T / .3);
+          } else if (T < 1.7) {
+            const k = (T - 1.1) / .6; this.root.rotation.y = PI;
+            r.hipL.rotation.x = r.hipR.rotation.x = .7 * k; r.kneeL.rotation.x = r.kneeR.rotation.x = -1.25 * k;
+            r.body.position.y = -.2 * k; r.body.rotation.x = -.15 * k;
+            r.shL.rotation.x = r.shR.rotation.x = -.9 * k; r.elL.rotation.x = r.elR.rotation.x = .3 * k;
+          } else if (T < 2.5) {
+            const u = (T - 1.7) / .8;
+            p.y = 4 * .95 * u * (1 - u); this.root.rotation.y = PI + PI * u;
+            r.shL.rotation.z = -1.35; r.shR.rotation.z = 1.35;
+            r.hipL.rotation.x = r.hipR.rotation.x = .35; r.kneeL.rotation.x = r.kneeR.rotation.x = -.7;
+          } else {
+            const k = Math.min(1, (T - 2.5) / .2);
+            this.root.rotation.y = PI * 2;
+            r.hipL.rotation.z = -.34 * k; r.hipR.rotation.z = .34 * k;
+            r.kneeL.rotation.x = r.kneeR.rotation.x = -.18 * k;
+            r.shL.rotation.z = -.8 * k; r.shR.rotation.z = .8 * k;
+            r.elL.rotation.x = r.elR.rotation.x = .12 * k;
+            r.head.rotation.x = .22 * k; r.body.rotation.x = .08 * k;
+            r.body.position.y = -.05 * k + S(T * 9) * .006;
+            this.openT = 1;
+            if (!this.shouted) { this.shouted = true; shout("SIUUUU!"); }
+          }
+        } else {
+          this.speed *= Math.exp(-dt * 2.0); p.z -= this.speed * dt;
+          if (this.speed > 2.5 && this.earStart < 0) {
+            pose(r, "run", T, this.ph, Math.max(.3, this.speed / BASE_SPEED));
+            this.earSnap = snap(r);
+            if (T < .3) blendFrom(r, this.celSnap, 1 - T / .3);
+          } else {
+            if (this.earStart < 0) { this.earStart = T; if (!this.shouted) { this.shouted = true; shout("DUYAMIYORUM!"); } }
+            const E = T - this.earStart, k = Math.min(1, E / .45), e = k * k * (3 - 2 * k), w = S(E * 6) * .1;
+            r.shL.rotation.set(1.9, -.5, -.4); r.shR.rotation.set(1.9, .5, .4);
+            r.elL.rotation.x = r.elR.rotation.x = 2.2 + w;
+            r.head.rotation.y = S(E * 2.2) * .35; r.head.rotation.z = S(E * 2.2) * .1;
+            r.body.rotation.x = .12; r.hipL.rotation.z = -.2; r.hipR.rotation.z = .2;
+            r.kneeL.rotation.x = r.kneeR.rotation.x = -.1; r.body.position.y = -.03;
+            this.openT = .7;
+            if (k < 1 && this.earSnap) blendFrom(r, this.earSnap, 1 - e);
+          }
+        }
+        break; }
+      case "stop": {
+        this.speed = (this.speed || 0) * Math.exp(-dt * 4.5); p.z -= this.speed * dt;
+        if (this.speed > .7) { pose(r, "run", this.t, this.ph, Math.max(.3, this.speed / BASE_SPEED)); this.stopSnap = snap(r); }
+        else {
+          if (this.stopT0 < 0) this.stopT0 = this.t;
+          const k = Math.min(1, (this.t - this.stopT0) / .45), e = k * k * (3 - 2 * k);
+          pose(r, "idle", this.t, this.ph);
+          if (this.stopSnap && k < 1) blendFrom(r, this.stopSnap, 1 - e);
+        }
+        break; }
+      case "after": {
+        this.speed *= Math.exp(-dt * 1.3);
+        p.z -= this.speed * dt;
+        pose(r, "run", this.t, this.ph, Math.max(.3, this.speed / BASE_SPEED));
+        if (this.speed < .8) { this.mode = "cheer"; this.t = 0; }
+        break; }
+      case "cheer": pose(r, "cheer", this.t, this.ph); break;
+    }
+    const kind = this.introKind;
+    let smTarget = .4, smRate = 1.1;
+    if (this.mode === "intro") {
+      if (kind === "smile") { smTarget = 1; smRate = .55; } else if (kind === "hop") { smTarget = .8; smRate = 1.5; } else { smTarget = .1; smRate = 2; }
+    } else if (this.mode === "wait" && focusRunner === this) {
+      if (kind === "smile") { smTarget = 1; smRate = .55; }
+    } else if (this.mode === "race" || this.mode === "after") smTarget = .25;
+    else if (this.mode === "cheer" || this.mode === "celebrate") smTarget = 1;
+    this.smile += (smTarget - this.smile) * (1 - Math.exp(-rdt * smRate));
+    this.open += (this.openT - this.open) * (1 - Math.exp(-rdt * 14));
+    r.setSmile(this.smile); r.setOpen(this.open);
+  }
+
+  dispose() {
+    scene.remove(this.root);
+    this.labelTex.dispose(); this.label.material.dispose();
+    this.root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
+  }
+}
+
+function lobbySlot(i) {
+  const col = i % CFG.lobbyCols, row = Math.floor(i / CFG.lobbyCols);
+  const rowCount = Math.min(CFG.lobbyCols, Math.max(1, Math.ceil((i + 1) / 1)));
+  return new THREE.Vector3((col - (CFG.lobbyCols - 1) / 2) * CFG.lobbySpacing, 0, 4 + row * 2.2);
+}
+
+/* ============================ HEDİYE EFEKTLERİ ============================ */
+function spawnRing(runner, color) {
+  const m = new THREE.Mesh(sg("ring", () => new THREE.RingGeometry(.55, .8, 28)), new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false }));
+  m.rotation.x = -Math.PI/2; scene.add(m);
+  fxList.push({ m, runner, t: 0 });
+}
+function updateFx(dt) {
+  for (let i = fxList.length - 1; i >= 0; i--) {
+    const f = fxList[i]; f.t += dt;
+    f.m.position.set(f.runner.root.position.x, .06, f.runner.root.position.z);
+    const k = f.t / .9; f.m.scale.setScalar(1 + k * 1.6); f.m.material.opacity = Math.max(0, .9 * (1 - k));
+    if (k >= 1) { scene.remove(f.m); f.m.material.dispose(); fxList.splice(i, 1); }
+  }
+}
+
+/* ============================ BUHAR (soğuk hava nefesi) ============================ */
+const puffs = [];
+const puffTex = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(.5, "rgba(235,245,255,.5)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+function emitPuffs(head) {
+  head.updateWorldMatrix(true, false);
+  const wp = new THREE.Vector3(0, -.08, -.2); head.localToWorld(wp);
+  for (let i = 0; i < 4; i++) {
+    const mat = new THREE.SpriteMaterial({ map:puffTex, transparent:true, opacity:0, depthWrite:false });
+    const sp = new THREE.Sprite(mat); sp.position.copy(wp); sp.scale.setScalar(.1); scene.add(sp);
+    puffs.push({ sp, t:-i * .12, life:1.7, vx:(Math.random() - .5) * .15, vy:.16 + Math.random() * .12, vz:-(.3 + Math.random() * .25) });
+  }
+}
+function updatePuffs(dt) {
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const f = puffs[i]; f.t += dt;
+    if (f.t < 0) continue;
+    const k = f.t / f.life;
+    f.sp.position.x += f.vx * dt; f.sp.position.y += f.vy * dt; f.sp.position.z += f.vz * dt;
+    f.sp.scale.setScalar(.12 + k * .6); f.sp.material.opacity = .7 * (1 - k);
+    if (k >= 1) { scene.remove(f.sp); f.sp.material.dispose(); puffs.splice(i, 1); }
+  }
+}
+
+/* ============================ UI ============================ */
+function popup(html) {
+  const d = document.createElement("div"); d.className = "gift"; d.innerHTML = html;
+  popupEl.appendChild(d);
+  while (popupEl.children.length > 4) popupEl.removeChild(popupEl.firstChild);
+  setTimeout(() => d.remove(), 3600);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let statusTimer = null;
+function setStatus(t, autoHide) {
+  clearTimeout(statusTimer);
+  statusEl.style.transition = "none"; statusEl.style.opacity = 1; statusEl.textContent = t;
+  if (autoHide) statusTimer = setTimeout(() => { statusEl.style.transition = "opacity 1.4s ease"; statusEl.style.opacity = 0; }, 1000);
+}
+function confetti() {
+  const cols = ["#ffd400","#ff4d6d","#38bdf8","#22c55e","#ffffff","#f97316"];
+  for (let i = 0; i < 110; i++) {
+    const d = document.createElement("div"); d.className = "confetti";
+    d.style.background = cols[i % cols.length];
+    d.style.left = Math.random() * 100 + "%"; d.style.top = "-5%";
+    stage.appendChild(d);
+    const H = stage.clientHeight;
+    const a = d.animate([
+      { transform:"translate(0,0) rotate(0deg)", opacity:1 },
+      { transform:`translate(${(Math.random()-.5)*120}px,${H*1.1}px) rotate(${360+Math.random()*720}deg)`, opacity:.2 }
+    ], { duration: 2400 + Math.random() * 2400, easing:"cubic-bezier(.3,.4,.6,1)", delay: Math.random() * 600 });
+    a.onfinish = () => d.remove();
+  }
+}
+
+/* ============================ KAMERA ============================ */
+const camPos = new THREE.Vector3(0, 8, -20), camLook = new THREE.Vector3(0, 1, 6);
+const wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
+let focusRunner = null, focusUntil = 0, focusStart = 0, camBoostUntil = 0, realNow = 0, shake = 0;
+
+function cameraTargets(dt) {
+  const n = game.runners.length;
+  shake = 0;
+  if (game.state === "lobby") {
+    if (focusRunner && realNow < focusUntil) {
+      const s = focusRunner.slot, rp = focusRunner.root.position;
+      wantPos.set(s.x + 1.4, 2.5, s.z - 3.1);
+      wantLook.set(rp.x, 1.0, rp.z);
+    } else {
+      const rows = Math.max(1, Math.ceil(n / CFG.lobbyCols));
+      const cols = Math.min(n, CFG.lobbyCols);
+      const half = Math.max(2.5, (cols - 1) * CFG.lobbySpacing / 2 + 1.6);
+      const dist = half / .33 + 2;
+      const cz = 4 + (rows - 1) * 1.1;
+      wantPos.set(0, 4.2 + rows * .5, cz - dist);
+      wantLook.set(0, 1.1, cz);
+    }
+  } else if (game.state === "countdown") {
+    if (game.cdT < 2.1) { wantPos.set(0, 6.5, -22); wantLook.set(0, 1.3, 1.5); }
+    else { wantPos.set(0, 9, 24); wantLook.set(0, 1.2, -6); }
+  } else if (game.state === "race" || (game.state === "ended" && !game.winner)) {
+    const live = game.runners.slice().sort((a, b) => a.root.position.z - b.root.position.z);
+    const lead = live[0].root.position;
+    let sx = 0, sz = 0; const k = Math.min(6, live.length);
+    for (let i = 0; i < k; i++) { sx += live[i].root.position.x; sz += live[i].root.position.z; }
+    sx /= k; sz /= k;
+    if (lead.z > FIN_Z + 48) {
+      const t = realNow - (game.raceStartReal || 0), idx = Math.floor(t / 5.5) % 3;
+      if (idx === 0) { wantPos.set(sx * .5, 8.5, sz + 21); wantLook.set(sx * .7, 1, sz - 5); }
+      else if (idx === 1) { wantPos.set(sx * .4, 27, sz + 9); wantLook.set(sx * .4, 0, sz - 2); }
+      else { const side = Math.floor(t / 16.5) % 2 ? -1 : 1; wantPos.set(side * 15.5, 3.4, sz - 1); wantLook.set(sx * .5, 1.2, sz - 3); }
+    } else {
+      wantPos.set(5, 2.6, FIN_Z - 15); wantLook.set(sx * .6, 1.3, lead.z + 1);
+      if (lead.z < FIN_Z + 25) shake = .03 + Math.max(0, (FIN_Z + 25 - lead.z) / 25) * .05;
+    }
+  } else if (game.winner) {
+    const w = game.winner.root.position;
+    wantPos.set(w.x + 2.4, 1.7, w.z - 6.5); wantLook.set(w.x, 1.35, w.z);
+  }
+}
+function updateCamera(dt) {
+  cameraTargets(dt);
+  const f = 1 - Math.exp(-dt * (game.state === "lobby" ? (realNow < camBoostUntil ? 3.2 : 1.9) : 2.4));
+  camPos.lerp(wantPos, f); camLook.lerp(wantLook, f);
+  camera.position.copy(camPos);
+  if (shake) camera.position.add(new THREE.Vector3((Math.random()-.5)*shake*2, (Math.random()-.5)*shake*2, (Math.random()-.5)*shake));
+  camera.lookAt(camLook);
+}
+
+/* ============================ OYUN ============================ */
+const game = {
+  state: "lobby",
+  runners: [],
+  names: new Set(),
+  counter: 0,
+  cdT: 0, raceT: 0, endT: 0,
+  winner: null, finishOrder: [],
+  timeScale: 1, overlayShown: false,
+
+  join(user, text, avatar) {
+    if (this.state !== "lobby") { return { ok:false, reason:"Yarış başladı, bir sonraki yarışa katılabilirsin." }; }
+    const clean = String(user).replace(/^@/, "").trim();
+    if (!clean) return { ok:false, reason:"Kullanıcı adı yok." };
+    if (this.names.has(clean.toLowerCase())) return { ok:false, reason:"@" + clean + " zaten yarışta." };
+    if (this.runners.length >= CFG.maxPlayers) return { ok:false, reason:"Yarış dolu (30/30)." };
+    const team = findTeam(text);
+    if (!team) return { ok:false, reason:"Takım tanınmadı: " + text };
+    const r = new Runner(clean, team, this.runners.length, ++this.counter, avatar);
+    this.runners.push(r); this.names.add(clean.toLowerCase());
+    if (focusRunner && realNow < focusUntil) camBoostUntil = realNow + 1.5;
+    focusRunner = r; focusUntil = realNow + 60; focusStart = realNow;
+    setStatus(`${this.runners.length}/${CFG.maxPlayers} oyuncu hazır`);
+    popup(`<b>@${esc(clean)}</b> ${esc(team.name)} ile katıldı!`);
+    Sound.pop();
+    return { ok:true };
+  },
+
+  gift(evt) {
+    const r = this.runners.find(x => x.user.toLowerCase() === String(evt.user).replace(/^@/, "").toLowerCase());
+    if (!r) return;
+    if (evt.giftType === 1 && evt.repeatEnd === false) return;
+    const rule = ruleForGift(evt.giftName, evt.diamonds);
+    const key = rule.key, nowMs = performance.now();
+    if (r.lastGift[key] && nowMs - r.lastGift[key] < 250) return;
+    r.lastGift[key] = nowMs;
+    const count = Math.max(1, Math.min(10, evt.repeatCount || 1));
+    const f = r.fx, dur = Math.min(10000, rule.ms * (1 + .35 * (count - 1))) / 1000;
+    if (rule.type === "boost" || rule.type === "rocket") { f.boostV = Math.max(simNow < f.boostUntil ? f.boostV : 0, rule.power); f.boostUntil = Math.min(simNow + 10, Math.max(simNow, f.boostUntil) + dur); spawnRing(r, rule.type === "rocket" ? 0xff7a00 : 0xff4d6d); }
+    if (rule.type === "shield") { f.shieldUntil = Math.max(simNow, f.shieldUntil) + dur; f.boostV = Math.max(f.boostV, rule.power); f.boostUntil = Math.max(f.boostUntil, simNow + dur); spawnRing(r, 0x38bdf8); }
+    if (rule.type === "slow") {
+      this.runners.forEach(o => { if (o !== r) { o.fx.slowV = rule.power; o.fx.slowUntil = Math.max(o.fx.slowUntil, simNow + dur); } });
+      spawnRing(r, 0xa855f7);
+    }
+    popup(`<b>@${esc(r.user)}</b> ${esc(rule.label)} gönderdi, ${esc(rule.msg)}!`);
+    Sound.gift(rule.type);
+  },
+
+  start() {
+    if (this.state !== "lobby") return;
+    if (this.runners.length < 2) { popup("En az 2 oyuncu gerekli!"); return; }
+    for (let i = this.runners.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [this.runners[i], this.runners[j]] = [this.runners[j], this.runners[i]]; }
+    const n = this.runners.length, cols = Math.min(CFG.gridMaxCols, n), rows = Math.ceil(n / cols);
+    this.runners.forEach((r, i) => {
+      const row = Math.floor(i / cols), rc = row < rows - 1 ? cols : n - (rows - 1) * cols, col = i % cols;
+      r.goTo(new THREE.Vector3((col - (rc - 1) / 2) * CFG.gridSpacing, 0, -.4 + row * 1.7), 1.6 + Math.random() * .3, "ready");
+      r.setLabelStagger(col % 3);
+    });
+    focusRunner = null;
+    Sound.stopAnthem(false);
+    this.state = "countdown"; this.cdT = 0; this.lastCd = 4; this.cdToken = (this.cdToken || 0) + 1; countdownEl.classList.remove("out");
+    setStatus("Yarış başlıyor!");
+  },
+
+  announce(text) {
+    bannerEl.innerHTML = "<span>" + esc(text) + "</span>"; bannerEl.classList.remove("go"); void bannerEl.offsetWidth; bannerEl.classList.add("go");
+    Sound.overtake();
+  },
+
+  updateRank(realDt) {
+    if (this.state !== "race" && !(this.state === "ended" && !this.overlayShown)) return;
+    this.rankT = (this.rankT || 0) + realDt;
+    if (this.rankT < .2) return;
+    this.rankT = 0;
+    const fo = this.finishOrder;
+    const sorted = this.runners.slice().sort((a, b) => {
+      const ia = fo.indexOf(a), ib = fo.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia - ib; if (ia >= 0) return -1; if (ib >= 0) return 1;
+      return a.root.position.z - b.root.position.z;
+    });
+    sorted.slice(0, 5).forEach((r, i) => {
+      const row = rankRowFor(r);
+      row.querySelector(".n").textContent = i + 1;
+      row.querySelector(".d").textContent = r.finished ? "BİTTİ" : Math.max(0, Math.round(r.root.position.z - FIN_Z)) + " m";
+      if (rankEl.children[i + 1] !== row) rankEl.insertBefore(row, rankEl.children[i + 1] || null);
+    });
+    while (rankEl.children.length > 6) rankEl.removeChild(rankEl.lastChild);
+    if (this.state !== "race" || this.raceT < 3 || sorted.length < 2) return;
+    const lead = sorted[0], sec = sorted[1];
+    if (!this.lastLeader) this.lastLeader = lead;
+    let said = false;
+    if (lead !== this.lastLeader && (sec.root.position.z - lead.root.position.z) > .4 && realNow - this.lastAnn > 1.2) {
+      this.announce("@" + lead.user + " öne geçti!"); this.lastLeader = lead; this.lastAnn = realNow; said = true;
+    }
+    if (settings.overtakeAll && !said && realNow - this.lastAnn > 1.5) {
+      for (let i = 1; i < Math.min(5, sorted.length); i++) {
+        const r = sorted[i], pr = this.prevRank[r.user];
+        if (pr !== undefined && pr > i) { this.announce("@" + r.user + " öne geçti!"); this.lastAnn = realNow; break; }
+      }
+    }
+    this.prevRank = {}; sorted.forEach((r, i) => { this.prevRank[r.user] = i; });
+  },
+
+  onSiuDone(r) { if (focusRunner === r) focusUntil = realNow + 1.2; },
+
+  onCross(r) {
+    this.finishOrder.push(r);
+    if (this.finishOrder.length === 1) Sound.finish();
+    if (!this.winner) {
+      this.winner = r; this.state = "ended"; this.endT = 0;
+      r.celebrate = CELEBS[celebIdx++ % 3];
+      crowdT0 = realNow;
+      this.runners.forEach(o => { if (o !== r && o.mode === "race") { o.mode = "stop"; o.t = 0; o.stopT0 = -1; } });
+      if (r.celebrate === "slide") { shout("GOOOL!"); r.shouted = true; }
+      setStatus("Bitiş çizgisi geçildi!");
+    }
+  },
+
+  reset() {
+    this.runners.forEach(r => r.dispose());
+    this.runners = []; this.names.clear(); this.counter = 0;
+    this.state = "lobby"; this.winner = null; this.finishOrder = [];
+    this.overlayShown = false; this.timeScale = 1; simNow = 0; focusRunner = null;
+    winnerEl.classList.remove("show"); document.getElementById("shout").classList.remove("go"); countdownEl.textContent = ""; countdownEl.classList.remove("out", "pulse"); this.cdToken = (this.cdToken || 0) + 1;
+    fxList.forEach(f => scene.remove(f.m)); fxList.length = 0;
+    puffs.forEach(f => scene.remove(f.sp)); puffs.length = 0;
+    this.anthemStarted = false; rankEl.classList.remove("show"); bannerEl.classList.remove("go");
+    setStatus("Sohbete takımını yaz, yarışa katıl!");
+  },
+
+  showWinner() {
+    this.overlayShown = true; rankEl.classList.remove("show");
+    const w = this.winner;
+    const rest = this.runners.filter(r => r !== w).sort((a, b) => {
+      const ia = this.finishOrder.indexOf(a), ib = this.finishOrder.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia - ib; if (ia >= 0) return -1; if (ib >= 0) return 1;
+      return a.root.position.z - b.root.position.z;
+    }).slice(0, 2);
+    document.getElementById("winnerName").textContent = "@" + w.user;
+    document.getElementById("winnerTeam").textContent = w.team.name;
+    document.getElementById("winnerTeam").style.color = "#" + (w.team.c1 < 0x222222 ? w.team.c2 : w.team.c1).toString(16).padStart(6, "0");
+    document.getElementById("winnerOthers").innerHTML = rest.map((r, i) => `${i + 2}. @${esc(r.user)} · ${esc(r.team.name)}`).join("<br>");
+    winnerEl.classList.add("show");
+    confetti(); setTimeout(confetti, 1400);
+  },
+
+  update(realDt) {
+    realNow += realDt;
+    let dt = realDt;
+    if (this.state === "race") {
+      const lead = Math.min(...this.runners.map(r => r.root.position.z));
+      const target = lead < FIN_Z + 10 ? .4 : 1;
+      this.timeScale += (target - this.timeScale) * Math.min(1, realDt * 6);
+    } else if (this.state === "ended") {
+      this.endT += realDt;
+      this.timeScale += ((this.endT < 1.8 ? .5 : 1) - this.timeScale) * Math.min(1, realDt * 5);
+    } else this.timeScale = 1;
+    dt = realDt * this.timeScale;
+
+    if (this.state === "countdown") {
+      this.cdT += realDt;
+      const c = this.cdT < 3 ? 3 - Math.floor(this.cdT) : (this.cdT < 3.9 ? 0 : -1);
+      if (c !== this.lastCd) {
+        this.lastCd = c;
+        countdownEl.textContent = c > 0 ? String(c) : (c === 0 ? "BAŞLA!" : "");
+        Sound.countdown(c);
+        countdownEl.classList.remove("pulse"); void countdownEl.offsetWidth; countdownEl.classList.add("pulse");
+      }
+      if (this.cdT >= 3) {
+        this.state = "race"; this.raceT = 0; simNow = 0;
+        this.runners.forEach(r => { r.mode = "race"; r.t = 0; r.root.rotation.y = 0; });
+        setStatus("Yarış başladı!", true);
+        Sound.raceStart();
+        this.lastLeader = null; this.lastAnn = -9; this.prevRank = {}; this.rankT = 1; this.anthemStarted = false;
+        rankEl.innerHTML = '<div class="hd">İLK 5</div>'; rankEl.classList.add("show");
+        this.raceStartReal = realNow;
+        const tok = this.cdToken = (this.cdToken || 0) + 1;
+        setTimeout(() => { if (this.cdToken === tok) countdownEl.classList.add("out"); }, 1000);
+        setTimeout(() => { if (this.cdToken === tok) { countdownEl.textContent = ""; countdownEl.classList.remove("out", "pulse"); } }, 2600);
+      }
+    }
+    if (this.state === "race" || this.state === "ended") { simNow += dt; this.raceT += dt; }
+    if (this.state === "ended" && this.endT > 3.2 && !this.overlayShown) this.showWinner();
+    if (this.state === "ended" && this.cdT >= 0) countdownEl.textContent = this.cdT < 3.9 && this.state === "countdown" ? countdownEl.textContent : "";
+
+    if (this.state === "lobby" && focusRunner && focusRunner.mode === "wait" && !focusRunner.siuDone) {
+      if (camPos.distanceTo(wantPos) < .9 || realNow - focusStart > 4.5) focusRunner.startIntro();
+    }
+    if (this.state === "ended" && this.winner && this.endT > 1.5 && !this.anthemStarted) {
+      this.anthemStarted = true;
+      if (settings.anthemOn) Sound.playAnthem(this.winner.team);
+    }
+    for (const r of this.runners) r.update(dt, realDt);
+    this.updateRank(realDt);
+    updateFx(realDt); updatePuffs(realDt);
+  }
+};
+
+/* ============================ SES SİSTEMİ ============================ */
+const SK = "slkosu-settings-v1", SLK = "slkosu-slots-v1";
+const DEFAULTS = { master:.8, amb:.5, sfx:.8, chant:.6, anthem:.9, ambOn:true, sfxOn:true, anthemOn:true, overtakeAll:false, anthemRace:.4 };
+function lsGet(k, d) { try { return Object.assign(d, JSON.parse(localStorage.getItem(k) || "{}")); } catch (e) { return d; } }
+const settings = lsGet(SK, { ...DEFAULTS });
+const slotMeta = lsGet(SLK, {});
+const saveSettings = () => { try { localStorage.setItem(SK, JSON.stringify(settings)); } catch (e) {} };
+const saveSlots = () => { try { localStorage.setItem(SLK, JSON.stringify(slotMeta)); } catch (e) {} };
+const clamp01 = v => Math.max(0, Math.min(1, v));
+
+const idb = {
+  db: null,
+  open() { return new Promise((res, rej) => { try { const rq = indexedDB.open("slkosu-audio", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("files"); rq.onsuccess = () => { this.db = rq.result; res(); }; rq.onerror = () => rej(rq.error); } catch (e) { rej(e); } }); },
+  tx(mode, fn) { return new Promise((res, rej) => { if (!this.db) return rej("no db"); const t = this.db.transaction("files", mode), st = t.objectStore("files"), rq = fn(st); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); }); },
+  put(k, blob) { return this.tx("readwrite", st => st.put(blob, k)); },
+  get(k) { return this.tx("readonly", st => st.get(k)); },
+  del(k) { return this.tx("readwrite", st => st.delete(k)); }
+};
+
+const slotUrl = {};
+const SLOT_DEFS = [
+  { key:"amb", label:"Ortam / kalabalık sesi", hint:"Döngü. Boşsa yapay stadyum uğultusu çalar." },
+  { key:"chant", label:"Seyirci tezahüratı", hint:"Yarış boyunca döngü. Boşsa yapay alkış ritmi çalar." },
+  ...TEAMS.map(t => ({ key:"anthem_" + t.id, label:t.name + " marşı", hint:"Öneri: " + t.anthem, team:t }))
+];
+
+const Sound = {
+  ctx: null, ambLevel: .3, anthemPlaying: false, curTeam: null, anthemF: 1, fanBuses: [], anthemEl: null, anthemTimers: [], testEl: null,
+  ambEl: null, chantEl: null, nextChant: 0, fanTok: 0,
+
+  ok() { return !!this.ctx && this.ctx.state !== "closed"; },
+  ensure() {
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return true; }
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; this.ctx = new C();
+    } catch (e) { return false; }
+    const c = this.ctx;
+    this.master = c.createGain(); this.master.connect(c.destination);
+    this.ambBus = c.createGain(); this.sfxBus = c.createGain(); this.anthemBus = c.createGain();
+    [this.ambBus, this.sfxBus, this.anthemBus].forEach(b => b.connect(this.master));
+    const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noiseBuf = buf;
+    this.buildAmbience();
+    this.applyVolumes(); this.syncLoops();
+    return true;
+  },
+  buildAmbience() {
+    const c = this.ctx;
+    this.ambGain = c.createGain(); this.ambGain.gain.value = 0; this.ambGain.connect(this.ambBus);
+    const mk = (freq, q, type, lpf, level) => {
+      const src = c.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = lpf;
+      const mod = c.createGain(); mod.gain.value = level;
+      const lfo = c.createOscillator(); lfo.frequency.value = .15 + Math.random() * .2;
+      const lg = c.createGain(); lg.gain.value = level * .35; lfo.connect(lg); lg.connect(mod.gain);
+      src.connect(f); f.connect(lp); lp.connect(mod); mod.connect(this.ambGain);
+      src.start(0, Math.random()); lfo.start();
+    };
+    mk(750, .5, "bandpass", 2400, .9);
+    mk(1500, .8, "bandpass", 3200, .35);
+    mk(220, .4, "lowpass", 400, .7);
+  },
+  applyVolumes() {
+    if (!this.ctx) return;
+    this.master.gain.value = settings.master;
+    this.ambBus.gain.value = settings.ambOn ? settings.amb : 0;
+    this.sfxBus.gain.value = settings.sfxOn ? settings.sfx : 0;
+    this.anthemBus.gain.value = settings.anthem;
+    if (this.anthemEl) this.anthemEl.volume = clamp01(settings.master * settings.anthem);
+    if (this.testEl) this.testEl.volume = clamp01(settings.master * settings.anthem);
+  },
+
+  /* ----- dosya / link yuvaları ----- */
+  async loadSlots() {
+    try { await idb.open(); } catch (e) {}
+    for (const key of Object.keys(slotMeta)) {
+      const m = slotMeta[key];
+      if (m.kind === "url") slotUrl[key] = m.url;
+      else if (m.kind === "file") { try { const b = await idb.get(key); if (b) slotUrl[key] = URL.createObjectURL(b); else delete slotMeta[key]; } catch (e) { delete slotMeta[key]; } }
+    }
+    saveSlots();
+  },
+  async setSlotFile(key, file) {
+    if (slotUrl[key] && slotMeta[key] && slotMeta[key].kind === "file") URL.revokeObjectURL(slotUrl[key]);
+    let saved = true;
+    try { await idb.put(key, file); } catch (e) { saved = false; }
+    slotUrl[key] = URL.createObjectURL(file);
+    slotMeta[key] = { kind:"file", name:file.name + (saved ? "" : " (bu oturumluk)") };
+    saveSlots(); this.syncLoops();
+  },
+  setSlotUrl(key, url) { slotUrl[key] = url; slotMeta[key] = { kind:"url", url }; saveSlots(); this.syncLoops(); },
+  async clearSlot(key) {
+    try { await idb.del(key); } catch (e) {}
+    if (slotMeta[key] && slotMeta[key].kind === "file" && slotUrl[key]) URL.revokeObjectURL(slotUrl[key]);
+    delete slotUrl[key]; delete slotMeta[key]; saveSlots(); this.syncLoops();
+  },
+  syncLoops() {
+    const mkLoop = key => { const a = new Audio(slotUrl[key]); a.loop = true; a.volume = 0; return a; };
+    if (this.ambEl) { this.ambEl.pause(); this.ambEl = null; }
+    if (this.chantEl) { this.chantEl.pause(); this.chantEl = null; }
+    if (slotUrl.amb) { this.ambEl = mkLoop("amb"); this.ambEl.play().catch(() => {}); }
+    if (slotUrl.chant) this.chantEl = mkLoop("chant");
+  },
+
+  /* ----- sentez yardımcıları ----- */
+  tone(freq, dur, o = {}) {
+    if (!this.ensure()) return;
+    const c = this.ctx, t = c.currentTime + (o.at || 0), osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || "sine"; osc.frequency.setValueAtTime(freq, t);
+    if (o.slideTo) osc.frequency.exponentialRampToValueAtTime(o.slideTo, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || .25, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(g); g.connect(o.bus || this.sfxBus); osc.start(t); osc.stop(t + dur + .05);
+  },
+  noise(o = {}) {
+    if (!this.ensure()) return;
+    const c = this.ctx, t = c.currentTime + (o.at || 0), dur = o.dur || .3, src = c.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const f = c.createBiquadFilter(); f.type = o.type || "bandpass"; f.Q.value = o.q || 1;
+    f.frequency.setValueAtTime(o.f0 || 800, t); f.frequency.exponentialRampToValueAtTime(o.f1 || o.f0 || 800, t + dur);
+    const g = c.createGain(), a = Math.min(o.attack || .01, dur * .8);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || .3, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(o.bus || this.sfxBus);
+    src.start(t, Math.random() * 1.5, dur + .1);
+  },
+  whistle(dur = .6) {
+    if (!this.ensure()) return;
+    const c = this.ctx, t = c.currentTime, osc = c.createOscillator(), tr = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
+    osc.frequency.value = 2900; tr.gain.value = .65; lfo.frequency.value = 38; lg.gain.value = .35;
+    lfo.connect(lg); lg.connect(tr.gain);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .03); g.gain.setValueAtTime(.22, t + dur - .08); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(tr); tr.connect(g); g.connect(this.sfxBus);
+    osc.start(t); lfo.start(t); osc.stop(t + dur + .05); lfo.stop(t + dur + .05);
+  },
+  applause(dur = 2, vol = .12) {
+    for (let i = 0; i < dur * 30; i++) this.noise({ at: Math.random() * dur, dur: .03, f0: 2200, f1: 2200, q: .7, type: "highpass", vol: vol * (.4 + Math.random() * .6), attack: .003 });
+  },
+  cheer(size = 1) {
+    this.noise({ dur: 1.9 * size, f0: 500, f1: 1500, q: .6, vol: .5 * size, attack: .4 });
+    this.noise({ dur: 1.5 * size, f0: 2200, f1: 3200, q: .8, vol: .14 * size, attack: .3 });
+    this.applause(1.6 * size);
+  },
+  claps() {
+    const times = [0, .5, 1, 1.5, 1.75];
+    times.forEach(tt => { for (let k = 0; k < 7; k++) this.noise({ at: tt + (Math.random() - .5) * .05, dur: .07, f0: 1700 + Math.random() * 600, q: 1.2, vol: .09, attack: .004 }); });
+  },
+
+  /* ----- olay sesleri ----- */
+  pop() { this.tone(520, .12, { type:"triangle", slideTo:900, vol:.18 }); },
+  countdown(c) { if (c > 0) this.tone(660, .16, { type:"square", vol:.14 }); },
+  raceStart() { this.whistle(.7); this.cheer(.9); },
+  overtake() { this.tone(880, .22, { vol:.2 }); this.tone(1320, .3, { vol:.18, at:.1 }); this.noise({ dur:1, f0:600, f1:1300, vol:.25, attack:.25 }); },
+  finish() { this.whistle(1.3); this.cheer(1.3); this.applause(3, .14); },
+  gift(type) {
+    if (type === "boost") { this.tone(520, .15, { slideTo:780, vol:.2, type:"triangle" }); this.tone(780, .18, { slideTo:1040, vol:.2, type:"triangle", at:.12 }); }
+    else if (type === "rocket") { this.noise({ dur:1, f0:300, f1:2500, type:"lowpass", vol:.35, attack:.4 }); this.tone(200, .9, { type:"sawtooth", slideTo:900, vol:.14 }); }
+    else if (type === "slow") { this.tone(700, .55, { type:"sawtooth", slideTo:250, vol:.13 }); }
+    else { this.tone(1046, .5, { vol:.18 }); this.tone(1568, .5, { vol:.14, at:.1 }); }
+    this.noise({ dur:.5, f0:900, f1:1600, vol:.1, attack:.15 });
+  },
+
+  /* ----- marş ----- */
+  fanfare(idx) {
+    if (!this.ensure()) return;
+    const c = this.ctx, e = 60 / 132 / 2, t0 = c.currentTime + .05;
+    const root = 261.63 * Math.pow(2, ([0, 2, -2, 3, -1, 5, -4][idx % 7]) / 12);
+    const mel = [0,0,0,4,7,7,4,7,12,12,7,4,0,4,7,12,16,12,7,12,16,19,16,12,7,7,12,16,12,7,0,0];
+    const bus = c.createGain(); bus.connect(this.anthemBus); this.fanBuses.push(bus);
+    const note = (f, t, d, type, v) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + .05); };
+    mel.forEach((n, i) => {
+      const t = t0 + i * e, f = root * Math.pow(2, n / 12);
+      note(f, t, e * .92, "triangle", .3); note(f / 2, t, e * .92, "square", .07);
+      if (i % 2 === 0) this.tone(140, .16, { at:t - c.currentTime, slideTo:45, vol:.35, bus });
+      if (i % 4 === 2) this.noise({ at:t - c.currentTime, dur:.12, f0:1800, q:.8, vol:.22, bus });
+    });
+    [0, 4, 7].forEach(n => note(root * Math.pow(2, n / 12), t0 + mel.length * e, 1.4, "triangle", .3));
+    return (mel.length * e + 1.5) * 1000;
+  },
+  stopTimers() { this.anthemTimers.forEach(clearTimeout); this.anthemTimers = []; },
+  loopFanfare(team) {
+    const ms = this.fanfare(TEAMS.indexOf(team));
+    this.anthemTimers.push(setTimeout(() => { if (this.curTeam === team && this.anthemPlaying) this.loopFanfare(team); }, ms));
+  },
+  /* Marş, başka bir takım yarışı kazanana kadar döngüde çalar. Aynı takım tekrar kazanırsa kesintisiz devam eder. */
+  playAnthem(team) {
+    if (!this.ensure()) return;
+    if (this.curTeam === team && this.anthemPlaying) return;
+    this.stopAnthem(false);
+    this.curTeam = team; this.anthemPlaying = true;
+    const url = slotUrl["anthem_" + team.id];
+    if (url) {
+      const a = new Audio(url); a.loop = true; a.volume = clamp01(settings.master * settings.anthem * this.anthemF);
+      a.play().catch(() => popup("Marş otomatik çalınamadı. Panelden ▶ ile bir kez dene."));
+      this.anthemEl = a;
+    } else this.loopFanfare(team);
+  },
+  stopAnthem(instant) {
+    this.stopTimers();
+    this.anthemPlaying = false; this.curTeam = null;
+    const t = this.ctx ? this.ctx.currentTime : 0;
+    this.fanBuses.forEach(g => { try { g.gain.setTargetAtTime(0, t, instant ? .02 : .4); } catch (e) {} });
+    this.fanBuses = [];
+    const a = this.anthemEl; this.anthemEl = null;
+    if (a) {
+      if (instant) { a.pause(); return; }
+      const iv = setInterval(() => { a.volume = Math.max(0, a.volume - .05); if (a.volume <= .01) { a.pause(); clearInterval(iv); } }, 100);
+    }
+  },
+  stopAll() {
+    this.stopAnthem(true);
+    if (this.testEl) { this.testEl.pause(); this.testEl = null; }
+  },
+  testSlot(def) {
+    if (!this.ensure()) return;
+    this.stopAll();
+    if (def.team) { this.playAnthem(def.team); return; }
+    const url = slotUrl[def.key];
+    if (url) {
+      const a = new Audio(url); a.volume = clamp01(settings.master * settings.anthem); a.play().catch(() => {});
+      this.testEl = a; setTimeout(() => { if (this.testEl === a) { a.pause(); this.testEl = null; } }, 8000);
+    } else if (def.key === "amb") this.cheer(1);
+    else this.claps();
+  },
+
+  /* ----- her karede ----- */
+  update(dt) {
+    if (!this.ctx) return;
+    let lvl = .35;
+    if (game.state === "countdown") lvl = .55;
+    else if (game.state === "race") {
+      const lead = Math.min(...game.runners.map(r => r.root.position.z));
+      lvl = .7 + .3 * clamp01((FIN_Z + 90 - lead) / 90);
+    } else if (game.state === "ended") lvl = 1;
+    if (this.anthemPlaying) lvl *= (game.state === "race" || game.state === "countdown") ? .75 : .4;
+    this.ambLevel += (lvl - this.ambLevel) * Math.min(1, dt * 1.5);
+    const t = this.ctx.currentTime;
+    this.ambGain.gain.setTargetAtTime(this.ambEl ? 0 : this.ambLevel * .55, t, .3);
+    if (this.ambEl) this.ambEl.volume = clamp01(settings.master * settings.amb * (.4 + .6 * this.ambLevel) * (settings.ambOn ? 1 : 0));
+    const racing = game.state === "race" || (game.state === "ended" && !game.overlayShown);
+    if (this.chantEl) {
+      if (racing) { if (this.chantEl.paused) this.chantEl.play().catch(() => {}); this.chantEl.volume = clamp01(settings.master * settings.chant * (settings.ambOn ? 1 : 0)); }
+      else if (!this.chantEl.paused) this.chantEl.pause();
+    } else if (racing && settings.ambOn && settings.sfxOn && realNow > this.nextChant) {
+      this.claps(); this.nextChant = realNow + 5 + Math.random() * 3;
+    }
+    const racingNow = game.state === "countdown" || game.state === "race";
+    this.anthemF += ((racingNow ? settings.anthemRace : 1) - this.anthemF) * Math.min(1, dt * 2);
+    if (this.anthemEl) this.anthemEl.volume = clamp01(settings.master * settings.anthem * this.anthemF);
+    this.anthemBus.gain.setTargetAtTime(settings.anthem * this.anthemF, t, .15);
+  }
+};
+["pointerdown", "keydown"].forEach(ev => addEventListener(ev, () => Sound.ensure(), { passive:true }));
+
+/* ============================ SES PANELİ ============================ */
+function buildAudioPanel() {
+  const box = document.getElementById("audioPanel"); box.innerHTML = "";
+  const H = (tag, props = {}, html = "") => { const e = document.createElement(tag); Object.assign(e, props); if (html) e.innerHTML = html; return e; };
+  box.appendChild(H("div", { className:"sec" }, "Ses seviyeleri"));
+  [["Genel", "master"], ["Ortam / kalabalık", "amb"], ["Efektler", "sfx"], ["Tezahürat", "chant"], ["Marş", "anthem"]].forEach(([l, k]) => {
+    const row = H("label", { className:"sl" }); row.append(l);
+    const inp = H("input", { type:"range", min:0, max:100, value:Math.round(settings[k] * 100) });
+    inp.oninput = () => { settings[k] = inp.value / 100; saveSettings(); Sound.applyVolumes(); };
+    row.appendChild(inp); box.appendChild(row);
+  });
+  [["Ortam sesi ve tezahürat açık", "ambOn"], ["Efektler açık", "sfxOn"], ["Kazanan marşı otomatik çalsın (yeni yarış başlayana kadar sürer)", "anthemOn"], ["İlk 5'te her geçişi bildir (kapalıysa sadece liderlik değişimi)", "overtakeAll"]].forEach(([l, k]) => {
+    const row = H("label", { className:"ck" }); const inp = H("input", { type:"checkbox", checked:!!settings[k] });
+    inp.onchange = () => { settings[k] = inp.checked; saveSettings(); Sound.applyVolumes(); if (k === "anthemOn" && !inp.checked) Sound.stopAnthem(false); };
+    row.append(inp, l); box.appendChild(row);
+  });
+  const tr = H("div", { className:"row" });
+  const b1 = H("button", { className:"g" }, "🔊 Sesi aç / test"), b2 = H("button", {}, "■ Hepsini durdur");
+  b1.onclick = () => { Sound.ensure(); Sound.whistle(.4); Sound.cheer(.8); }; b2.onclick = () => Sound.stopAll();
+  tr.append(b1, b2); box.appendChild(tr);
+  box.appendChild(H("div", { className:"sec" }, "Marşlar ve ses dosyaları"));
+  SLOT_DEFS.forEach(def => {
+    const wrap = H("div", { className:"slot" });
+    wrap.appendChild(H("div", {}, "<b>" + def.label + "</b><small>" + def.hint + "</small>"));
+    const st = H("div", { className:"sl-s" }); wrap.appendChild(st);
+    const refresh = () => { const m = slotMeta[def.key]; st.textContent = m ? (m.kind === "file" ? "Dosya: " + m.name : "Link: " + m.url) : (def.team ? "Varsayılan: sentezlenmiş kısa fanfar" : "Varsayılan: yapay ses"); };
+    const r1 = H("div", { className:"row" });
+    const fl = H("label", { className:"fbtn" }, "📁 Dosya seç"); const fi = H("input", { type:"file", accept:"audio/*" }); fl.appendChild(fi);
+    fi.onchange = async () => { if (fi.files[0]) { await Sound.setSlotFile(def.key, fi.files[0]); refresh(); fi.value = ""; } };
+    const pb = H("button", {}, "▶"), sb = H("button", {}, "■"), cb = H("button", {}, "✕");
+    pb.onclick = () => Sound.testSlot(def); sb.onclick = () => Sound.stopAll(); cb.onclick = async () => { await Sound.clearSlot(def.key); refresh(); };
+    r1.append(fl, pb, sb, cb);
+    const r2 = H("div", { className:"row" }); const ui = H("input", { type:"text", placeholder:"veya ses linki (https://...mp3)" }); const ub = H("button", {}, "Ekle");
+    ub.onclick = () => { if (ui.value.trim()) { Sound.setSlotUrl(def.key, ui.value.trim()); ui.value = ""; refresh(); } };
+    r2.append(ui, ub);
+    wrap.append(r1, r2); box.appendChild(wrap); refresh();
+  });
+}
+Sound.loadSlots().then(buildAudioPanel);
+
+/* ============================ DIŞ OLAY ARAYÜZÜ (TikTok için hazır) ============================ */
+window.TikTokGame = {
+  onChat: (user, text, extra) => {
+    const av = typeof extra === "string" ? extra : (extra && (extra.avatar || extra.profilePictureUrl)) || "";
+    return game.join(user, text, av);
+  },
+  onGift: evt => game.gift(evt),
+  onJoin: () => {}, onFollow: () => {}, onLike: () => {},
+  start: () => game.start(), reset: () => game.reset()
+};
+
+/* ============================ TEST PANELİ ============================ */
+const dl = document.getElementById("teamList");
+TEAMS.forEach(t => { const o = document.createElement("option"); o.value = t.name; dl.appendChild(o); });
+const giftSel = document.getElementById("giftSel");
+GIFT_RULES.forEach(r => { const o = document.createElement("option"); o.value = r.key; o.textContent = r.label + " — " + r.msg; giftSel.appendChild(o); });
+
+let testAvatar = "";
+document.getElementById("avatarFile").onchange = e => { const f = e.target.files[0]; if (f) { testAvatar = URL.createObjectURL(f); popup("Profil foto seçildi, şimdi Katıl'a bas."); } };
+document.getElementById("joinBtn").onclick = () => {
+  const av = testAvatar || document.getElementById("avatarUrl").value.trim();
+  const res = game.join(document.getElementById("username").value, document.getElementById("team").value, av);
+  if (!res.ok) popup(esc(res.reason));
+  else {
+    testAvatar = ""; document.getElementById("avatarUrl").value = ""; const u = document.getElementById("username"); const m = u.value.match(/^(.*?)(\d+)$/); u.value = m ? m[1] + (parseInt(m[2]) + 1) : u.value + "2"; }
+};
+document.getElementById("giftBtn").onclick = () => {
+  const rule = GIFT_RULES.find(r => r.key === giftSel.value);
+  const user = document.getElementById("username").value;
+  const target = game.runners.find(r => r.user.toLowerCase() === user.toLowerCase()) || game.runners[game.runners.length - 1];
+  if (!target) { popup("Önce biri katılmalı."); return; }
+  game.gift({ user: target.user, giftName: rule.names[0], diamonds: 1, repeatCount: 1, giftType: 0 });
+};
+const BOT = ["arda","emre","zeynep","can","elif","burak","selin","mert","deniz","kaan","ece","yusuf","ayse","ali","berk","cem","irem","oguz","tuna","baran","gizem","hakan","naz","onur","pelin","rüzgar","sibel","tolga","umut","vedat"];
+document.getElementById("botsBtn").onclick = () => {
+  let i = 0;
+  const iv = setInterval(() => {
+    const name = pick(BOT) + Math.floor(Math.random() * 99);
+    game.join(name, pick(TEAMS).name);
+    if (++i >= 10 || game.runners.length >= CFG.maxPlayers || game.state !== "lobby") clearInterval(iv);
+  }, 1700);
+};
+document.getElementById("startBtn").onclick = () => game.start();
+document.getElementById("resetBtn").onclick = () => game.reset();
+document.getElementById("restart").onclick = () => game.reset();
+const panel = document.getElementById("panel");
+const togglePanel = () => panel.classList.toggle("hidden");
+document.getElementById("toggle").onclick = togglePanel;
+addEventListener("keydown", e => { if ((e.key === "p" || e.key === "P") && document.activeElement.tagName !== "INPUT") togglePanel(); });
+if (innerWidth < 800) panel.classList.add("hidden");
+
+/* ============================ DÖNGÜ ============================ */
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), .05);
+  game.update(dt);
+  Sound.update(dt);
+  const ce = realNow - crowdT0;
+  if (ce >= 0 && ce < 8) { Crowd.update(realNow, .3 * Math.min(1, ce * 1.5) * (ce > 6 ? (8 - ce) / 2 : 1)); crowdActive = true; }
+  else if (crowdActive) { Crowd.update(realNow, 0); crowdActive = false; }
+  updateCamera(dt);
+  renderer.render(scene, camera);
+}
+camera.position.copy(camPos); camera.lookAt(camLook);
+loop();
+</script>
+</body>
+</html>
