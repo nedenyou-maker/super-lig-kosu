@@ -1680,15 +1680,31 @@ const socket = new WebSocket("wss://super-lig-kosu.onrender.com");
 
 socket.onopen = () => {
   console.log("Sunucuya bağlanıldı!");
+  socket.send(JSON.stringify({
+    type: "test",
+    message: "Oyun bağlantısı başarılı!"
+  }));
 };
 
 socket.onmessage = (event) => {
-  const data = JSON.parse(event.data);
-  console.log("Sunucudan mesaj:", data);
+  try {
+    const data = JSON.parse(event.data);
+    console.log("Sunucudan mesaj:", data);
+
+    if (data.type === "connected") {
+      console.log("Render bağlantısı başarıyla doğrulandı!");
+    }
+  } catch (error) {
+    console.log("Mesaj okunamadı:", error);
+  }
 };
 
 socket.onerror = (error) => {
   console.log("Bağlantı hatası:", error);
+};
+
+socket.onclose = () => {
+  console.log("Sunucu bağlantısı kapandı.");
 };
 </script>
 </body>
