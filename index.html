@@ -1675,5 +1675,21 @@ function loop() {
 camera.position.copy(camPos); camera.lookAt(camLook);
 loop();
 </script>
+<script>
+const socket = new WebSocket("wss://super-lig-kosu.onrender.com");
+
+socket.onopen = () => {
+  console.log("Sunucuya bağlanıldı!");
+};
+
+socket.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  console.log("Sunucudan mesaj:", data);
+};
+
+socket.onerror = (error) => {
+  console.log("Bağlantı hatası:", error);
+};
+</script>
 </body>
 </html>
