@@ -1677,15 +1677,41 @@ loop();
 </script>
 <script>
 const socket = new WebSocket("wss://super-lig-kosu.onrender.com");
+socket.onmessage = (event) => {
+  try {
+    const data = JSON.parse(event.data);
 
-socket.onopen = () => {
-  console.log("Sunucuya bağlanıldı!");
-  socket.send(JSON.stringify({
-    type: "test",
-    message: "Oyun bağlantısı başarılı!"
-  }));
+    console.log("Sunucudan mesaj:", data);
+
+    if (data.type === "connected") {
+      console.log("Render bağlantısı başarılı!");
+    }
+
+    if (data.type === "comment") {
+      console.log("YORUM:", data.username, data.comment);
+    }
+
+    if (data.type === "gift") {
+      console.log("HEDİYE:", data.username, data.giftName);
+
+      // Hediye olayını oyun sistemine aktar
+      if (window.game && typeof window.game.onGift === "function") {
+        window.game.onGift(data);
+      }
+    }
+
+  } catch (error) {
+    console.log("Mesaj okunamadı:", error);
+  }
 };
 
+socket.onerror = (error) => {
+  console.log("Bağlantı hatası:", error);
+};
+
+socket.onclose = () => {
+  console.log("Sunucu bağlantısı kapandı.");
+};
 socket.onmessage = (event) => {
   try {
     const data = JSON.parse(event.data);
